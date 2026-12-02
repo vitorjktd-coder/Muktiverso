@@ -1,0 +1,29 @@
+{
+  "name": "muktiverso",
+  "version": "1.0.0",
+  "description": "A 2.5D browser fighting game starring Chun-Li and 2B, built with Three.js and Vite.",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 3002",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vitorjktd-coder/Muktiverso.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/vitorjktd-coder/Muktiverso/issues"
+  },
+  "homepage": "https://github.com/vitorjktd-coder/Muktiverso#readme",
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^7.2.2"
+  }
+}

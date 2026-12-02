@@ -1,0 +1,18 @@
+{
+  "uid": "b1cfb1d21cf1476eafcb7ea723fc27e2",
+  "name": "2B IK rigged",
+  "author": "kishiman",
+  "authorUrl": "https://sketchfab.com/kishiman",
+  "license": "CC Attribution",
+  "licenseUrl": null,
+  "modelUrl": "https://sketchfab.com/3d-models/none-b1cfb1d21cf1476eafcb7ea723fc27e2",
+  "thumbnailUrl": "https://media.sketchfab.com/models/b1cfb1d21cf1476eafcb7ea723fc27e2/thumbnails/b15b51e81cf44fb1adbbb32acfd3c7f4/40222f9cd0a841f8a1d4ee25b1ffa5fe.jpeg",
+  "glbBytes": 13796732,
+  "faceCount": 77127,
+  "vertexCount": 43731,
+  "textureCount": 11,
+  "textureMaxResolution": 2048,
+  "animationCount": 1,
+  "animations": [],
+  "normalization": "KHR_materials_pbrSpecularGlossiness converted to metallic-roughness (baseColor from diffuse, roughness from glossiness) for Three.js compatibility."
+}

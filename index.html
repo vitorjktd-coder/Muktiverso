@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#060b11" />
+    <title>MUKTIVERSO — Rift Clash</title>
+    <meta name="description" content="A 2.5D fighting game featuring Chun-Li and 2B. Fast footsies versus armored blade work in a neon test arena." />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23060b11'/%3E%3Cpath d='M10 48 28 14h8L20 48zm18 0 18-34h8L36 48z' fill='%2376f5ff'/%3E%3C/svg%3E" />
+    <link rel="preload" href="./fonts/BebasNeue-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="./fonts/Rajdhani-SemiBold.ttf" as="font" type="font/ttf" crossorigin />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="3D fighting arena"></canvas>
+      <div class="atmosphere atmosphere--vignette"></div>
+      <div class="atmosphere atmosphere--scanlines"></div>
+      <div class="atmosphere atmosphere--noise"></div>
+
+      <div id="flash" class="flash"></div>
+
+      <div id="hud" class="hud is-hidden" aria-live="polite">
+        <div class="hud__top">
+          <div class="fighter-hud fighter-hud--p1">
+            <div class="fighter-hud__meta">
+              <span class="fighter-hud__slot">P1</span>
+              <span class="fighter-hud__name" id="hud-name-p1">CHUN-LI</span>
+              <span class="fighter-hud__style" id="hud-style-p1">SIFU OF THE STORM</span>
+            </div>
+            <div class="health-shell">
+              <div class="health-ghost" id="hud-ghost-p1"></div>
+              <div class="health-fill" id="hud-health-p1"></div>
+              <div class="health-gloss"></div>
+            </div>
+            <div class="fighter-hud__sub">
+              <span id="hud-rounds-p1" class="round-dots"><i></i><i></i></span>
+              <span class="combo-chip" id="hud-combo-p1"><b>0</b> HITS</span>
+            </div>
+          </div>
+
+          <div class="match-hud">
+            <div class="match-hud__round" id="hud-round-label">ROUND 1</div>
+            <div class="match-hud__timer" id="hud-timer">60</div>
+            <div class="match-hud__rule"></div>
+            <div class="match-hud__phase" id="hud-phase">TEST ARENA // 07</div>
+          </div>
+
+          <div class="fighter-hud fighter-hud--p2">
+            <div class="fighter-hud__meta">
+              <span class="fighter-hud__slot">P2</span>
+              <span class="fighter-hud__name" id="hud-name-p2">2B</span>
+              <span class="fighter-hud__style" id="hud-style-p2">YORHA BLADE UNIT</span>
+            </div>
+            <div class="health-shell">
+              <div class="health-ghost" id="hud-ghost-p2"></div>
+              <div class="health-fill" id="hud-health-p2"></div>
+              <div class="health-gloss"></div>
+            </div>
+            <div class="fighter-hud__sub fighter-hud__sub--right">
+              <span class="combo-chip" id="hud-combo-p2"><b>0</b> HITS</span>
+              <span id="hud-rounds-p2" class="round-dots"><i></i><i></i></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="meter-row">
+          <div class="super-meter super-meter--p1">
+            <div class="super-meter__label"><span>SUPER</span><span id="hud-meter-num-p1">30</span></div>
+            <div class="super-meter__track"><div class="super-meter__fill" id="hud-meter-p1"></div></div>
+            <div class="super-meter__ticks"></div>
+          </div>
+          <div class="hud__hints">
+            <span><b>J</b> LIGHT</span><span><b>K</b> HEAVY</span><span><b>L</b> SPECIAL</span><span><b>U</b> ABILITY</span><span><b>I</b> SUPER</span>
+          </div>
+          <div class="super-meter super-meter--p2">
+            <div class="super-meter__label"><span id="hud-meter-num-p2">30</span><span>SUPER</span></div>
+            <div class="super-meter__track"><div class="super-meter__fill" id="hud-meter-p2"></div></div>
+            <div class="super-meter__ticks"></div>
+          </div>
+        </div>
+
+        <div class="callout callout--p1" id="callout-p1"><span></span></div>
+        <div class="callout callout--p2" id="callout-p2"><span></span></div>
+      </div>
+
+      <div id="announce" class="announce" aria-live="assertive">
+        <div class="announce__lines"></div>
+        <div class="announce__kicker" id="announce-kicker">ROUND 01</div>
+        <div class="announce__main" id="announce-main">FIGHT</div>
+        <div class="announce__sub" id="announce-sub">TEST ARENA // SECTOR 07</div>
+      </div>
+
+      <section id="menu" class="screen screen--menu">
+        <header class="topline">
+          <div class="topline__mark"><span>M</span> MUKTIVERSO <em>//</em> ARCADE DIVISION</div>
+          <div class="topline__status"><i></i> SYSTEM ONLINE <span>v1.0</span></div>
+        </header>
+
+        <div class="menu-hero">
+          <div class="menu-hero__eyebrow"><span></span> 2.5D COMBAT SIMULATION <span></span></div>
+          <h1 class="logo" data-text="RIFT CLASH">
+            <span>RIFT</span>
+            <span class="logo__accent">CLASH</span>
+          </h1>
+          <p class="menu-hero__lede">Two fighters. One test grid. No spectators.<br /><b>Fast hands versus cold steel.</b></p>
+          <div class="menu-hero__actions">
+            <button id="start-btn" class="btn btn--primary" data-system-action="start">
+              <span class="btn__index">01</span>
+              <span class="btn__label">ENTER THE RIFT</span>
+              <span class="btn__hint">ENTER</span>
+            </button>
+            <button id="how-btn" class="btn btn--ghost" data-system-action="help">
+              <span class="btn__index">02</span>
+              <span class="btn__label">HOW TO PLAY</span>
+              <span class="btn__hint">H</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-roster">
+          <div class="menu-roster__label">AVAILABLE COMBATANTS</div>
+          <div class="roster-row">
+            <div class="roster-name roster-name--chun"><span>01</span> CHUN-LI <em>// STORM</em></div>
+            <div class="roster-vs">VS</div>
+            <div class="roster-name roster-name--2b"><em>BLADE //</em> 2B <span>02</span></div>
+          </div>
+        </div>
+
+        <footer class="menu-footer">
+          <div class="menu-footer__controls">
+            <span><kbd>A</kbd><kbd>D</kbd> MOVE</span>
+            <span><kbd>W</kbd> JUMP</span>
+            <span><kbd>S</kbd> CROUCH</span>
+            <span><kbd>HOLD BACK</kbd> GUARD</span>
+            <span><kbd>ESC</kbd> PAUSE</span>
+          </div>
+          <div class="menu-footer__credit">MODELS: MARKHARVEY / KISHIMAN // SKETCHFAB CC BY</div>
+        </footer>
+        <div class="menu-side-mark">SIMULATION<br />NO. 07</div>
+      </section>
+
+      <section id="select" class="screen screen--select is-hidden">
+        <header class="select-head">
+          <button class="crumb" data-system-action="menu">← RETURN</button>
+          <div>
+            <div class="eyebrow">COMBATANT ROSTER // 02</div>
+            <h2>CHOOSE YOUR <span>FIGHTER</span></h2>
+          </div>
+          <div class="select-mode" role="group" aria-label="Match mode">
+            <button class="mode-btn is-active" data-mode="cpu">VS CPU</button>
+            <button class="mode-btn" data-mode="local">LOCAL 2P</button>
+          </div>
+        </header>
+
+        <div class="select-grid">
+          <button class="fighter-card fighter-card--chun is-selected" data-fighter="chun">
+            <div class="fighter-card__no">01</div>
+            <div class="fighter-card__top">
+              <span class="fighter-card__tag">INTERPOL // STREET DIVISION</span>
+              <span class="fighter-card__status">READY</span>
+            </div>
+            <div class="fighter-card__body">
+              <div class="fighter-card__mark">春</div>
+              <div class="fighter-card__copy">
+                <div class="fighter-card__title">CHUN-LI</div>
+                <div class="fighter-card__sub">SIFU OF THE STORM</div>
+                <p>Lightning footsies, suffocating combo pressure, and a projectile that turns distance into a mistake.</p>
+              </div>
+            </div>
+            <div class="stat-grid">
+              <div class="stat"><span>POWER</span><i style="--v: 60%"></i></div>
+              <div class="stat"><span>SPEED</span><i style="--v: 96%"></i></div>
+              <div class="stat"><span>RANGE</span><i style="--v: 52%"></i></div>
+              <div class="stat"><span>TECH</span><i style="--v: 92%"></i></div>
+            </div>
+            <div class="move-list">
+              <span><b>J</b> Palm Chain</span><span><b>K</b> Crescent Heel</span><span><b>L</b> Kikoken</span><span><b>U</b> Bird Kick</span><span><b>I</b> Storm</span>
+            </div>
+            <div class="fighter-card__footer"><span>GALE STEPS</span> DOUBLE JUMP + FASTER METER</div>
+          </button>
+
+          <button class="fighter-card fighter-card--2b" data-fighter="2b">
+            <div class="fighter-card__no">02</div>
+            <div class="fighter-card__top">
+              <span class="fighter-card__tag">BUNKER // ATTACHMENT 2E</span>
+              <span class="fighter-card__status">READY</span>
+            </div>
+            <div class="fighter-card__body">
+              <div class="fighter-card__mark">2B</div>
+              <div class="fighter-card__copy">
+                <div class="fighter-card__title">2B</div>
+                <div class="fighter-card__sub">YORHA BLADE UNIT</div>
+                <p>Longer blade, armored commitment, and a Pod that punishes every gap. Slower — until the execution starts.</p>
+              </div>
+            </div>
+            <div class="stat-grid">
+              <div class="stat"><span>POWER</span><i style="--v: 94%"></i></div>
+              <div class="stat"><span>SPEED</span><i style="--v: 58%"></i></div>
+              <div class="stat"><span>RANGE</span><i style="--v: 94%"></i></div>
+              <div class="stat"><span>TECH</span><i style="--v: 72%"></i></div>
+            </div>
+            <div class="move-list">
+              <span><b>J</b> Blade Chain</span><span><b>K</b> Armored Cleave</span><span><b>L</b> Pod Fire</span><span><b>U</b> Blade Waltz</span><span><b>I</b> Protocol</span>
+            </div>
+            <div class="fighter-card__footer"><span>ANDROID CHASSIS</span> HEAVY ARMOR + DAMAGE RESIST</div>
+          </button>
+        </div>
+
+        <footer class="select-foot">
+          <div class="select-foot__tip" id="select-tip">CHUN-LI // <b>FAST FOOTSIES / COMBO PRESSURE</b> — double jump and rushdown.</div>
+          <button id="lock-btn" class="btn btn--primary btn--compact" data-system-action="lock">
+            <span class="btn__label">LOCK IN</span><span class="btn__hint">ENTER</span>
+          </button>
+        </footer>
+      </section>
+
+      <section id="pause" class="screen screen--modal is-hidden">
+        <div class="modal-panel">
+          <div class="eyebrow">SIMULATION PAUSED</div>
+          <h2>HOLD THE <span>LINE</span></h2>
+          <div class="pause-actions">
+            <button class="btn btn--primary" data-system-action="resume"><span class="btn__label">RESUME</span><span class="btn__hint">ESC</span></button>
+            <button class="btn btn--ghost" data-system-action="restart"><span class="btn__label">RESTART MATCH</span><span class="btn__hint">R</span></button>
+            <button class="btn btn--ghost" data-system-action="menu"><span class="btn__label">QUIT TO MENU</span></button>
+          </div>
+          <div class="modal-note">P1: A/D move · W jump · S crouch · hold back guard · J/K/L/U/I attacks<br />P2: arrows · 1 light · 2 heavy · 3 special · 5 ability · 4 super</div>
+        </div>
+      </section>
+
+      <section id="help" class="screen screen--modal is-hidden">
+        <div class="modal-panel modal-panel--wide">
+          <button class="modal-close" data-system-action="close-help" aria-label="Close">×</button>
+          <div class="eyebrow">FIELD MANUAL // BASIC TRAINING</div>
+          <h2>READ THE <span>GRID</span></h2>
+          <div class="help-grid">
+            <div class="help-block">
+              <h3>P1 // KEYBOARD</h3>
+              <div class="key-row"><kbd>A</kbd><kbd>D</kbd><span>MOVE</span></div>
+              <div class="key-row"><kbd>W</kbd><span>JUMP</span></div>
+              <div class="key-row"><kbd>S</kbd><span>CROUCH</span></div>
+              <div class="key-row"><kbd>HOLD BACK</kbd><span>GUARD</span></div>
+              <div class="key-row"><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd><span>LIGHT / HEAVY / SPECIAL</span></div>
+              <div class="key-row"><kbd>U</kbd><kbd>I</kbd><span>ABILITY / SUPER</span></div>
+            </div>
+            <div class="help-block">
+              <h3>P2 // KEYBOARD</h3>
+              <div class="key-row"><kbd>←</kbd><kbd>→</kbd><span>MOVE</span></div>
+              <div class="key-row"><kbd>↑</kbd><span>JUMP</span></div>
+              <div class="key-row"><kbd>↓</kbd><span>CROUCH</span></div>
+              <div class="key-row"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>LIGHT / HEAVY / SPECIAL</span></div>
+              <div class="key-row"><kbd>5</kbd><kbd>4</kbd><span>ABILITY / SUPER</span></div>
+              <div class="key-row"><kbd>HOLD BACK</kbd><span>GUARD</span></div>
+            </div>
+            <div class="help-block help-block--rules">
+              <h3>COMBAT RULES</h3>
+              <p>Best of three. Strip a fighter's health or lead on the clock. Specials cost 25 meter, abilities cost 30, and Supers require a full 100.</p>
+              <p>Holding back guards. Guarding still takes chip damage. Land hits and block to build meter. Chain light attacks, then cancel into heavy or special.</p>
+              <p class="help-note">2B's heavy cleave absorbs one hit. Chun-Li gets a second jump. Press <b>M</b> to mute.</p>
+            </div>
+          </div>
+          <div class="model-credit">Character models: “Chun-Li fortnite By Sockpoppet mods (BETTER!!)” by MarkHarvey, and “2B IK rigged” by kishiman — Sketchfab, CC Attribution. Fan project; not affiliated with Capcom or Square Enix. 2B materials converted from legacy spec-gloss for Three.js.</div>
+        </div>
+      </section>
+
+      <section id="result" class="screen screen--modal is-hidden">
+        <div class="modal-panel modal-panel--result">
+          <div class="eyebrow" id="result-eyebrow">MATCH COMPLETE</div>
+          <h2 id="result-title">VICTORY</h2>
+          <div class="result-name" id="result-name">CHUN-LI</div>
+          <p id="result-copy">The storm holds the grid.</p>
+          <div class="result-score" id="result-score">2 — 0</div>
+          <div class="pause-actions pause-actions--row">
+            <button class="btn btn--primary" data-system-action="rematch"><span class="btn__label">REMATCH</span><span class="btn__hint">ENTER</span></button>
+            <button class="btn btn--ghost" data-system-action="select"><span class="btn__label">CHANGE FIGHTER</span></button>
+            <button class="btn btn--ghost" data-system-action="menu"><span class="btn__label">MAIN MENU</span></button>
+          </div>
+        </div>
+      </section>
+
+      <div id="loader" class="loader">
+        <div class="loader__mark">M</div>
+        <div class="loader__title">RIFT CLASH</div>
+        <div class="loader__bar"><i id="loader-fill"></i></div>
+        <div class="loader__text"><span id="loader-label">SYNCING COMBATANTS</span><b id="loader-percent">0%</b></div>
+        <div class="loader__sub">RECONSTRUCTING FIGHTER MESHES // TEST ARENA 07</div>
+      </div>
+
+      <div id="toast" class="toast"></div>
+
+      <div id="touch-ui" class="touch-ui">
+        <div class="touch-stick">
+          <button class="touch-btn touch-btn--up" data-player="0" data-action="up">▲</button>
+          <button class="touch-btn touch-btn--left" data-player="0" data-action="left">◀</button>
+          <button class="touch-btn touch-btn--right" data-player="0" data-action="right">▶</button>
+          <button class="touch-btn touch-btn--down" data-player="0" data-action="down">▼</button>
+          <span class="touch-stick__dot"></span>
+        </div>
+        <div class="touch-actions">
+          <button class="touch-btn touch-btn--super" data-player="0" data-action="super">S</button>
+          <button class="touch-btn touch-btn--light" data-player="0" data-action="light">J</button>
+          <button class="touch-btn touch-btn--heavy" data-player="0" data-action="heavy">K</button>
+          <button class="touch-btn touch-btn--special" data-player="0" data-action="special">L</button>
+          <button class="touch-btn touch-btn--ability" data-player="0" data-action="ability">U</button>
+        </div>
+        <button id="touch-pause" class="touch-pause" data-system-action="pause">II</button>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
