@@ -1,6 +1,6 @@
 # Muktiverso — Rift Clash
 
-A complete 2.5D browser fighting game built with Three.js and Vite. Chun-Li and 2B fight in a neon test arena with local multiplayer, a CPU opponent, best-of-three rounds, supers, and touch controls.
+A complete 2.5D browser fighting game built with Three.js and Vite. Chun-Li and 2B fight in a neon test arena with local multiplayer, a CPU opponent, best-of-three rounds, supers, and touch controls. The action is framed in a 16:9 arcade stage, with retargeted CC0 strike animation, hit-confirm cancels, parries, launchers, and combo scaling.
 
 ## Play
 
@@ -21,14 +21,14 @@ Open `http://localhost:3002`. For a production build, run `npm run build` and se
 | Special / super | `L` / `I` | `3` / `4` |
 | Ability | `U` | `5` |
 
-Hold back to guard. `Esc` pauses, `M` mutes, and `H` opens the move list.
+Hold back to guard. Time the guard within its first frames for a parry (no chip, extra meter). Once a strike connects, cancel into heavy, special, ability, or super; heavy hits launch for air follow-ups, and long combos scale in damage. `Esc` pauses, `M` mutes, and `H` opens the move list.
 
 ## Fighters
 
 - **Chun-Li** — fast walk speed, double jump, three-hit palm chain, Kikoken, Spinning Bird Kick, and Hyakuretsu Storm.
 - **2B** — longer reach, armored heavy cleave, Pod beam, Blade Waltz dash, and Execution Protocol.
 
-Character models are loaded locally from `public/models` with attribution recorded alongside each asset. This is a fan project and is not affiliated with Capcom or Square Enix.
+Character models are loaded locally from `public/models` with attribution recorded alongside each asset. Combat motion is baked from the **Quaternius Universal Animation Library** (CC0) into `public/animations/combat-animations.json`; see `public/animations/ATTRIBUTION.md`. This is a fan project and is not affiliated with Capcom or Square Enix.
 
 <!-- omgithub:readme:start -->
 ## 🚀 Build, play, and remix with OMGithub

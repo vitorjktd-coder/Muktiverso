@@ -36,7 +36,7 @@ export const CHARACTERS = [
         { name: 'Rising Fan', startup: 0.075, active: 0.055, recovery: 0.12, damage: 29, range: 1.03, hitstun: 0.2, blockstun: 0.11, knockback: 2.8, height: 0.62, meter: 6, sound: 0.8 },
         { name: 'Crane Point', startup: 0.085, active: 0.07, recovery: 0.22, damage: 43, range: 1.08, hitstun: 0.3, blockstun: 0.15, knockback: 4.8, height: 0.7, meter: 8, sound: 1.1, heavy: true },
       ],
-      heavy: { name: 'Crescent Heel', startup: 0.18, active: 0.09, recovery: 0.27, damage: 82, range: 1.32, hitstun: 0.34, blockstun: 0.18, knockback: 6.2, height: 0.76, meter: 12, sound: 1.45 },
+      heavy: { name: 'Crescent Heel', startup: 0.18, active: 0.09, recovery: 0.27, damage: 82, range: 1.32, hitstun: 0.34, blockstun: 0.18, knockback: 6.2, height: 0.76, meter: 12, sound: 1.45, launcher: 5.1 },
       air: { name: 'Falling Fan', startup: 0.09, active: 0.12, recovery: 0.2, damage: 55, range: 1.08, hitstun: 0.28, blockstun: 0.12, knockback: 4, height: 0.4, meter: 9, sound: 1.1 },
       special: {
         name: 'KIKOKEN',
@@ -105,7 +105,7 @@ export const CHARACTERS = [
         { name: 'Reverse Cut', startup: 0.085, active: 0.06, recovery: 0.13, damage: 34, range: 1.1, hitstun: 0.21, blockstun: 0.11, knockback: 2.9, height: 0.6, meter: 6, sound: 0.85 },
         { name: 'Execution Point', startup: 0.095, active: 0.075, recovery: 0.24, damage: 46, range: 1.2, hitstun: 0.31, blockstun: 0.15, knockback: 4.5, height: 0.68, meter: 8, sound: 1.1, heavy: true },
       ],
-      heavy: { name: 'Greatsword Cleave', startup: 0.245, active: 0.1, recovery: 0.3, damage: 108, range: 1.56, hitstun: 0.38, blockstun: 0.2, knockback: 7.2, height: 0.78, meter: 13, sound: 1.65, armor: true },
+      heavy: { name: 'Greatsword Cleave', startup: 0.245, active: 0.1, recovery: 0.3, damage: 108, range: 1.56, hitstun: 0.38, blockstun: 0.2, knockback: 7.2, height: 0.78, meter: 13, sound: 1.65, armor: true, launcher: 4.7 },
       air: { name: 'Falling Edge', startup: 0.1, active: 0.13, recovery: 0.22, damage: 62, range: 1.16, hitstun: 0.3, blockstun: 0.13, knockback: 4.4, height: 0.42, meter: 9, sound: 1.15 },
       special: {
         name: 'POD FIRE',
@@ -121,7 +121,7 @@ export const CHARACTERS = [
         type: 'dash',
         startup: 0.08, active: 0.2, recovery: 0.3, damage: 56, range: 1.5,
         hitstun: 0.34, blockstun: 0.16, knockback: 5.8, height: 0.6, meterCost: 30,
-        dash: 2.35, invuln: 0.18, color: '#ff9aae', sound: 1.2,
+        dash: 2.35, invuln: 0.18, launcher: 4.3, color: '#ff9aae', sound: 1.2,
       },
       super: {
         name: 'EXECUTION PROTOCOL',

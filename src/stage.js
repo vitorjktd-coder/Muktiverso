@@ -31,15 +31,15 @@ function makeBackTexture() {
   ctx.strokeStyle = 'rgba(255, 193, 92, 0.22)';
   ctx.strokeRect(30, 30, 964, 452);
 
-  ctx.fillStyle = 'rgba(118, 238, 242, 0.09)';
+  ctx.fillStyle = 'rgba(118, 238, 242, 0.065)';
   ctx.font = '700 128px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('07', 512, 300);
+  ctx.fillText('07', 512, 360);
 
   ctx.font = '600 20px monospace';
-  ctx.fillStyle = 'rgba(142, 234, 240, 0.4)';
+  ctx.fillStyle = 'rgba(142, 234, 240, 0.26)';
   ctx.letterSpacing = '4px';
-  ctx.fillText('TEST ARENA // 07', 512, 378);
+  ctx.fillText('TEST ARENA // 07', 512, 438);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;

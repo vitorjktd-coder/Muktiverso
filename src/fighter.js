@@ -18,6 +18,14 @@ function legsStance() {
   };
 }
 
+function blendDir(a, b, t) {
+  const x = lerp(a[0], b[0], t);
+  const y = lerp(a[1], b[1], t);
+  const z = lerp(a[2], b[2], t);
+  const len = Math.hypot(x, y, z) || 1;
+  return [x / len, y / len, z / len];
+}
+
 export class Fighter {
   constructor(game, def, index, model) {
     this.game = game;
@@ -58,6 +66,14 @@ export class Fighter {
     this.lastHitAt = -99;
     this.podPulse = 0;
     this.superGlow = 0;
+    this.animClip = null;
+    this.animWeight = 0;
+    this.walkPhase = 0;
+    this.reaction = 0;
+    this.reactionClip = 'Hit_Chest';
+    this.landTimer = 0;
+    this.airTime = 0;
+    this.guardHold = 0;
     this.ring = this.createSelectionRing();
     this.game.scene.add(this.ring);
     this.model.root.position.set(this.x, 0, this.z);
@@ -106,6 +122,14 @@ export class Fighter {
     this.crouching = false;
     this.combo = 0;
     this.jumpsUsed = 0;
+    this.animClip = null;
+    this.animWeight = 0;
+    this.walkPhase = 0;
+    this.reaction = 0;
+    this.reactionClip = 'Hit_Chest';
+    this.landTimer = 0;
+    this.airTime = 0;
+    this.guardHold = 0;
     this.setFacing(facing, true);
     this.model.root.position.set(x, 0, 0);
     this.model.root.rotation.set(0, 0, 0);
@@ -139,6 +163,15 @@ export class Fighter {
     this.guardFlash = Math.max(0, this.guardFlash - dt);
     this.armorFlash = Math.max(0, this.armorFlash - dt);
     this.superGlow = Math.max(0, this.superGlow - dt);
+    this.reaction = Math.max(0, this.reaction - dt);
+    this.landTimer = Math.max(0, this.landTimer - dt);
+    if (!this.grounded) this.airTime += dt;
+    else this.airTime = 0;
+    if (this.state === 'walk') {
+      const speed = Math.abs(this.vx);
+      const direction = Math.sign(this.vx * this.facing) || 1;
+      this.walkPhase = (this.walkPhase + dt * (0.9 + speed * 0.3) * direction + 1) % 1;
+    }
     this.addMeter(dt * 1.05);
 
     if (this.isKO) {
@@ -212,6 +245,8 @@ export class Fighter {
     if (this.grounded) {
       this.blocking = !!back || !!input.block;
       this.crouching = !!input.down && !input.up;
+      if (this.blocking) this.guardHold += dt;
+      else this.guardHold = 0;
       if (this.blocking) {
         this.state = 'block';
         this.vx = back ? -this.facing * this.def.backSpeed * 0.34 : 0;
@@ -358,6 +393,25 @@ export class Fighter {
       this.resolveMeleeHit(a, move);
     }
 
+    // Hit-confirm cancels: once a strike connects, specials, abilities, and
+    // supers can interrupt the current recovery. This is the core combo route
+    // that makes light strings feel like a fighting game rather than a beat-em-up.
+    const cancelReady = a.connected && a.elapsed >= startup + active * 0.15;
+    if (cancelReady) {
+      if (input.super && this.meter >= 100 && a.kind !== 'super') {
+        this.startSuper();
+        return;
+      }
+      if (input.ability && this.meter >= (this.def.moves.ability.meterCost || 0) && a.kind !== 'ability') {
+        this.startAttack(this.def.moves.ability, 'ability');
+        return;
+      }
+      if (input.special && this.meter >= (this.def.moves.special.meterCost || 0) && a.kind !== 'special') {
+        this.startAttack(this.def.moves.special, 'special');
+        return;
+      }
+    }
+
     if (a.elapsed >= total) {
       this.attack = null;
       this.state = this.grounded ? 'idle' : 'jump';
@@ -441,23 +495,33 @@ export class Fighter {
     const dir = Math.sign(this.x - attacker.x) || -attacker.facing;
 
     if (blocking) {
-      const chip = Math.max(1, damage * 0.12);
+      const parry = this.state === 'block' && this.guardHold <= 0.12;
+      const chip = parry ? 0 : Math.max(1, damage * 0.12);
       this.health = Math.max(0, this.health - chip * this.def.defense);
-      this.blockstun = Math.max(this.blockstun, opts.blockstun || 0.16);
+      this.blockstun = Math.max(this.blockstun, parry ? 0.1 : opts.blockstun || 0.16);
       this.state = 'blockstun';
       this.stateTimer = 0;
-      this.vx = dir * (opts.knockback || 5) * 0.35;
-      this.guardFlash = 0.22;
-      this.addMeter(damage * 0.24);
+      this.vx = dir * (opts.knockback || 5) * (parry ? 0.18 : 0.35);
+      this.guardFlash = parry ? 0.32 : 0.22;
+      this.addMeter(damage * (parry ? 0.5 : 0.24));
       attacker.addMeter(damage * 0.08);
-      this.game.audio.hit(0.55, true);
-      this.game.addShake(0.06, 0.04);
+      this.game.audio.hit(parry ? 0.7 : 0.55, true);
+      this.game.addShake(parry ? 0.11 : 0.06, parry ? 0.08 : 0.04);
       this.game.flashGuard(this);
+      if (parry) {
+        this.game.showFloatingText(this, 'PARRY', 0x76f5ff);
+        this.game.fx.ring(new THREE.Vector3(this.x, Math.max(0.05, this.y + 0.9), 0.2), 0x76f5ff, 1.05);
+      }
       if (this.health <= 0) this.game.ko(this, attacker);
-      return 'blocked';
+      return parry ? 'parry' : 'blocked';
     }
 
+    const counter = !armor && this.state === 'attack' && this.attack && this.attack.elapsed < (this.attack.move.startup || 0);
     let finalDamage = damage * this.def.defense;
+    if (counter) finalDamage *= 1.18;
+    // Combo scaling keeps long strings rewarding without letting a single
+    // confirm erase a full health bar.
+    finalDamage *= 1 - Math.min(0.42, Math.max(0, attacker.combo) * 0.055);
     if (armor) {
       finalDamage *= 0.36;
       this.health = Math.max(0, this.health - finalDamage);
@@ -472,13 +536,20 @@ export class Fighter {
     }
 
     this.health = Math.max(0, this.health - finalDamage);
-    this.hitstun = Math.max(this.hitstun, opts.hitstun || 0.3);
+    this.hitstun = Math.max(this.hitstun, (opts.hitstun || 0.3) + (counter ? 0.14 : 0));
     this.state = 'hit';
     this.stateTimer = 0;
     this.vx = dir * (opts.knockback || 5);
+    this.reaction = counter ? 0.42 : 0.34;
+    this.reactionClip = counter ? 'Hit_Head' : Math.random() < 0.5 ? 'Hit_Chest' : 'Hit_Head';
+    this.guardHold = 0;
     if (opts.launcher) {
-      this.vy = opts.launcher;
+      this.vy = Math.max(opts.launcher, this.vy);
       this.grounded = false;
+    } else if (!this.grounded) {
+      // Light air hits keep the victim in the juggle instead of dropping out.
+      this.vy = Math.max(this.vy, 1.6);
+      this.hitstun += 0.06;
     }
     this.addMeter(finalDamage * 0.32);
     this.attack = null;
@@ -487,7 +558,11 @@ export class Fighter {
     this.game.addShake(0.14 + (opts.power || 1) * 0.08, 0.075);
     this.game.hitstop = Math.max(this.game.hitstop, opts.heavy ? 0.075 : 0.045);
     this.game.registerHit(attacker, this, opts);
-    this.game.showFloatingText(this, String(Math.round(finalDamage)), opts.color || 0xffffff);
+    this.game.showFloatingText(
+      this,
+      counter ? 'COUNTER' : String(Math.round(finalDamage)),
+      counter ? 0xffd27a : opts.color || 0xffffff,
+    );
     if (this.health <= 0) this.game.ko(this, attacker);
     return 'hit';
   }
@@ -496,6 +571,7 @@ export class Fighter {
     this.vy = this.def.jumpForce;
     this.grounded = false;
     this.jumpsUsed = 1;
+    this.airTime = 0;
     this.state = 'jump';
     this.blocking = false;
     this.crouching = false;
@@ -513,6 +589,8 @@ export class Fighter {
         if (!this.grounded) {
           this.grounded = true;
           this.jumpsUsed = 0;
+          this.landTimer = 0.24;
+          this.airTime = 0;
           if (!this.attack) this.state = 'idle';
           this.game.fx.dust(new THREE.Vector3(this.x, 0, 0.1), 0x7f95a2, 6);
         }
@@ -583,12 +661,148 @@ export class Fighter {
     return { sword: 'idle', podForward: kind === 'special' };
   }
 
+  applySampledAnimation(pose, t, dt) {
+    const bank = this.game.animations;
+    if (!bank) return;
+    let clip = null;
+    let phase = 0;
+    let targetWeight = 0;
+    let loop = true;
+    let mask = null;
+    let bobWeight = 1;
+    const use = (name, nextPhase, weight, options = {}) => {
+      if (!bank.has(name)) return;
+      clip = name;
+      phase = nextPhase;
+      targetWeight = weight;
+      loop = options.loop !== false;
+      mask = options.mask || null;
+      bobWeight = options.bobWeight ?? 1;
+    };
+    const state = this.state;
+
+    if (this.isKO) {
+      use('Death01', clamp(this.koTimer / 2.1, 0, 1), 0.5, { loop: false, bobWeight: 0.35 });
+    } else if (this.reaction > 0) {
+      use(this.reactionClip, 1 - clamp(this.reaction / 0.34, 0, 1), 0.8, { loop: false, bobWeight: 0.7 });
+    } else if (this.attack) {
+      const a = this.attack;
+      const move = a.move;
+      const total = Math.max(0.01, move.startup + (move.active || 0) + (move.recovery || 0));
+      const progress = clamp(a.elapsed / total, 0, 1);
+      const kind = a.kind;
+      if (kind === 'light') {
+        if (this.def.id === '2b') {
+          use(a.chainStep === 1 ? 'Sword_Attack_RM' : 'Sword_Attack', progress, 0.84, { loop: false });
+        } else if (a.chainStep === 2) {
+          use('Punch_Cross', progress, 0.5, {
+            loop: false,
+            mask: { arms: false, legs: false, spine: true },
+            bobWeight: 0.5,
+          });
+        } else {
+          use(a.chainStep === 1 ? 'Punch_Cross' : 'Punch_Jab', progress, 0.78, { loop: false });
+        }
+      } else if (kind === 'heavy') {
+        if (this.def.id === '2b') {
+          use('Sword_Attack', progress, 0.88, { loop: false });
+        } else {
+          use('Punch_Cross', progress, 0.48, {
+            loop: false,
+            mask: { arms: false, legs: false, spine: true },
+            bobWeight: 0.5,
+          });
+        }
+      } else if (kind === 'air') {
+        if (this.def.id === '2b') {
+          use('Sword_Attack_RM', progress, 0.78, { loop: false, bobWeight: 0.2 });
+        } else {
+          use('Punch_Cross', progress, 0.66, { loop: false, bobWeight: 0.2 });
+        }
+      } else if (kind === 'special') {
+        if (this.def.id === '2b') {
+          use('Pistol_Shoot', progress, 0.6, { loop: false, mask: { legs: false }, bobWeight: 0.5 });
+        } else {
+          use('Spell_Simple_Shoot', progress, 0.72, { loop: false, bobWeight: 0.5 });
+        }
+      } else if (kind === 'ability') {
+        if (this.def.id === '2b') {
+          use('Sword_Attack_RM', progress, 0.86, { loop: false });
+        } else {
+          use('Punch_Cross', progress, 0.3, {
+            loop: false,
+            mask: { arms: false, legs: false, spine: true },
+            bobWeight: 0.3,
+          });
+        }
+      } else if (kind === 'super') {
+        if (this.def.id === '2b') {
+          use('Sword_Attack', (a.elapsed * 2.1) % 1, 0.8, { bobWeight: 0.4 });
+        } else {
+          use('Punch_Cross', (a.elapsed * 3.4) % 1, 0.35, {
+            mask: { arms: false, legs: false, spine: true },
+            bobWeight: 0.4,
+          });
+        }
+      }
+    } else if (this.landTimer > 0 && this.grounded) {
+      use('Jump_Land', 1 - clamp(this.landTimer / 0.24, 0, 1), 0.5, { loop: false, bobWeight: 0.4 });
+    } else if (state === 'walk') {
+      use('Walk_Loop', this.walkPhase, 0.56, { bobWeight: 0.7 });
+    } else if (state === 'crouch') {
+      use('Crouch_Idle_Loop', (t * 0.45) % 1, 0.58, { bobWeight: 0.6 });
+    } else if (state === 'jump') {
+      if (this.vy > 1.4) {
+        use('Jump_Start', clamp(this.airTime / 0.6, 0, 1), 0.6, { loop: false, bobWeight: 0.2 });
+      } else {
+        use('Jump_Loop', (t * 0.75) % 1, 0.6, { bobWeight: 0.2 });
+      }
+    } else if (state === 'block' || state === 'blockstun') {
+      use('Idle_Loop', (t * 0.65) % 1, 0.22, { bobWeight: 0.5 });
+    } else {
+      use('Idle_Loop', (t * 0.8 + this.index * 0.23) % 1, 0.28, { bobWeight: 0.8 });
+    }
+
+    if (!clip) {
+      this.animClip = null;
+      this.animWeight = damp(this.animWeight, 0, 12, dt);
+      return;
+    }
+    if (clip !== this.animClip) {
+      this.animClip = clip;
+      this.animWeight = 0;
+    }
+    this.animWeight = damp(this.animWeight, targetWeight, 13, dt);
+    const sample = bank.sample(clip, phase, loop);
+    if (!sample) return;
+    const w = clamp(this.animWeight, 0, 1);
+
+    if (mask?.arms !== false) {
+      pose.arms.l.upper = blendDir(pose.arms.l.upper, sample.al, w);
+      pose.arms.l.fore = blendDir(pose.arms.l.fore, sample.fl, w);
+      pose.arms.r.upper = blendDir(pose.arms.r.upper, sample.ar, w);
+      pose.arms.r.fore = blendDir(pose.arms.r.fore, sample.fr, w);
+    }
+    if (mask?.legs !== false) {
+      pose.legs.l.thigh = blendDir(pose.legs.l.thigh, sample.tl, w);
+      pose.legs.l.calf = blendDir(pose.legs.l.calf, sample.cl, w);
+      pose.legs.r.thigh = blendDir(pose.legs.r.thigh, sample.tr, w);
+      pose.legs.r.calf = blendDir(pose.legs.r.calf, sample.cr, w);
+    }
+    if (mask?.spine !== false) {
+      pose.spineDir = blendDir([pose.lean, 1, pose.twist || 0], sample.s, w);
+      pose.neckDir = blendDir([pose.lean * 0.42, 1, (pose.twist || 0) * 0.35], sample.n, w);
+    }
+    pose.bob = lerp(pose.bob, sample.b, w * bobWeight);
+  }
+
   buildPose(t, dt) {
     const arms = armsGuard();
     const legs = legsStance();
     let lean = 0.04 + Math.sin(t * 2.1 + this.index) * 0.012;
     let bob = Math.sin(t * 2.4 + this.index * 1.7) * 0.013;
     let roll = 0;
+    let twist = 0;
     const state = this.state;
 
     if (state === 'walk') {
@@ -743,7 +957,9 @@ export class Fighter {
     // The guard pose uses the back foot for balance, but a tiny forward weight shift makes
     // the 2.5D silhouette read better against the floor.
     bob += 0.004;
-    return { lean, bob, roll, arms, legs };
+    const pose = { lean, bob, roll, twist, arms, legs };
+    this.applySampledAnimation(pose, t, dt);
+    return pose;
   }
 
   dispose() {

@@ -2,6 +2,7 @@ import './style.css';
 import * as THREE from 'three';
 import { CHARACTERS, ARENA_HALF, ROUND_TIME, ROUNDS_TO_WIN } from './characters.js';
 import { loadGLB, prepareFighter } from './models.js';
+import { AnimationBank } from './animations.js';
 import { Fighter } from './fighter.js';
 import { EffectSystem, Projectile } from './effects.js';
 import { Stage } from './stage.js';
@@ -24,7 +25,8 @@ class Game {
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    const initialSize = this.viewSize();
+    this.renderer.setSize(initialSize.width, initialSize.height, false);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.22;
@@ -32,7 +34,7 @@ class Game {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.05, 80);
+    this.camera = new THREE.PerspectiveCamera(35, initialSize.width / initialSize.height, 0.05, 80);
     this.camera.position.set(2.2, 2.4, 7.4);
     this.camera.lookAt(2.4, 1.1, 0);
 
@@ -56,6 +58,8 @@ class Game {
     this.slowmoTimer = 0;
     this.shake = 0;
     this.shakeTime = 0;
+    this.zoomPunch = 0;
+    this.animations = null;
     this.announceTimer = 0;
     this.toastTimer = 0;
     this.calloutTimers = [0, 0];
@@ -187,7 +191,7 @@ class Game {
       this.setLoader(Math.round(8 + progress * 82), progress < 0.6 ? 'RECONSTRUCTING MESHES' : 'CALIBRATING COMBAT RIGS');
     };
     try {
-      const [chunGltf, bGltf] = await Promise.all([
+      const [chunGltf, bGltf, animData] = await Promise.all([
         loadGLB(assetUrl('models/chunli.glb'), (v) => {
           p1 = v;
           update();
@@ -196,7 +200,11 @@ class Game {
           p2 = v;
           update();
         }),
+        fetch(assetUrl('animations/combat-animations.json'))
+          .then((response) => (response.ok ? response.json() : null))
+          .catch(() => null),
       ]);
+      this.animations = animData ? new AnimationBank(animData) : null;
       const chunModel = prepareFighter(CHARACTERS[0], chunGltf);
       const bModel = prepareFighter(CHARACTERS[1], bGltf);
       this.fighters = [
@@ -252,7 +260,7 @@ class Game {
     this.projectiles.forEach((p) => p.destroy());
     this.projectiles = [];
     this.placeShowcase('menu');
-    this.setCameraGoal(new THREE.Vector3(2.05, 2.35, 7.2), new THREE.Vector3(2.55, 1.05, 0), 34, true);
+    this.setCameraGoal(new THREE.Vector3(2.05, 2.24, 6.55), new THREE.Vector3(2.55, 1.05, 0), 33, true);
     this.audio.startMusic(0.35);
   }
 
@@ -271,7 +279,7 @@ class Game {
     this.ui.help.classList.add('is-hidden');
     this.ui.announce.classList.remove('is-live');
     this.placeShowcase('select');
-    this.setCameraGoal(new THREE.Vector3(0, 2.25, 7.15), new THREE.Vector3(0, 1.04, 0), 35, true);
+    this.setCameraGoal(new THREE.Vector3(0, 2.16, 6.55), new THREE.Vector3(0, 1.04, 0), 34, true);
     this.ui.touch.classList.remove('is-visible');
   }
 
@@ -353,15 +361,15 @@ class Game {
     this.resetRoundPositions(true);
     this.ai = new AIController(1, 1.05);
     this.showAnnounce(`ROUND 01`, 'READY', `${p1.def.name} // VS // ${p2.def.name}`, 1.0, '');
-    this.setCameraGoal(new THREE.Vector3(0, 2.1, 6.75), new THREE.Vector3(0, 1.08, 0), 34, true);
+    this.setCameraGoal(new THREE.Vector3(0, 2.0, 5.5), new THREE.Vector3(0, 1.06, 0), 33, true);
     this.audio.setIntensity(0.62);
     this.updateHud(0, true);
   }
 
   resetRoundPositions(fullReset = false) {
     const [p1, p2] = this.sideFighters;
-    p1.resetForRound(-2.62, 1, fullReset);
-    p2.resetForRound(2.62, -1, fullReset);
+    p1.resetForRound(-2.32, 1, fullReset);
+    p2.resetForRound(2.32, -1, fullReset);
     this.timer = ROUND_TIME;
     this.projectiles.forEach((p) => p.destroy());
     this.projectiles = [];
@@ -387,7 +395,7 @@ class Game {
     this.resetRoundPositions(false);
     const [p1, p2] = this.sideFighters;
     this.showAnnounce(`ROUND 0${this.round}`, 'READY', `${p1.def.name} // VS // ${p2.def.name}`, 1.0, '');
-    this.setCameraGoal(new THREE.Vector3(0, 2.1, 6.75), new THREE.Vector3(0, 1.08, 0), 34, true);
+    this.setCameraGoal(new THREE.Vector3(0, 2.0, 5.5), new THREE.Vector3(0, 1.06, 0), 33, true);
     this.audio.setIntensity(0.62 + this.round * 0.08);
     this.ui.touch.classList.toggle('is-visible', document.body.classList.contains('touch'));
     this.updateHud(0, true);
@@ -595,9 +603,9 @@ class Game {
     if (this.fighters[0] && this.fighters[1]) {
       const angle = Math.sin(t * 0.18) * 0.035;
       this.setCameraGoal(
-        new THREE.Vector3(2.0 + angle * 8, 2.32 + Math.sin(t * 0.35) * 0.035, 7.25),
+        new THREE.Vector3(2.0 + angle * 8, 2.22 + Math.sin(t * 0.35) * 0.035, 6.55),
         new THREE.Vector3(2.58, 1.06, 0),
-        34,
+        33,
         false,
       );
     }
@@ -619,9 +627,9 @@ class Game {
       selected.ring.material.opacity = 0.35 + Math.sin(t * 3.5) * 0.16;
     }
     this.setCameraGoal(
-      new THREE.Vector3(Math.sin(t * 0.16) * 0.06, 2.2 + Math.sin(t * 0.3) * 0.02, 7.1),
+      new THREE.Vector3(Math.sin(t * 0.16) * 0.06, 2.12 + Math.sin(t * 0.3) * 0.02, 6.5),
       new THREE.Vector3(0, 1.02, 0),
-      35,
+      34,
       false,
     );
   }
@@ -645,9 +653,9 @@ class Game {
     }
     const mid = (p1.x + p2.x) * 0.5;
     this.setCameraGoal(
-      new THREE.Vector3(mid, 2.16, 7.15 - Math.min(0.95, this.introTimer * 0.24)),
+      new THREE.Vector3(mid, 2.04, 6.35 - Math.min(0.85, this.introTimer * 0.26)),
       new THREE.Vector3(mid, 1.07, 0),
-      36 - this.introTimer * 0.55,
+      34.5 - this.introTimer * 0.5,
       false,
     );
   }
@@ -703,16 +711,20 @@ class Game {
     if (this.superFocus && this.superFocusTimer > 0) {
       this.superFocusTimer -= dt;
       this.setCameraGoal(
-        new THREE.Vector3(this.superFocus.x, 1.9, 5.65),
-        new THREE.Vector3(this.superFocus.x, 1.22, 0),
-        31,
+        new THREE.Vector3(this.superFocus.x, 1.84, 4.72),
+        new THREE.Vector3(this.superFocus.x, 1.2, 0),
+        30,
         false,
       );
     } else {
+      // Close-range framing stays tight; the camera eases back only as the
+      // fighters separate so the neutral game still reads at a glance.
+      const d = Math.min(dist, 9.5);
+      const baseZ = 4.3 + d * 0.28 + Math.max(0, d - 6) * 0.42;
       this.setCameraGoal(
-        new THREE.Vector3(mid, 2.18 + Math.abs(p1.y - p2.y) * 0.04, 6.45 + dist * 0.22),
-        new THREE.Vector3(mid, 1.08 + Math.min(p1.y, p2.y) * 0.1, 0),
-        clamp(37 - dist * 0.5, 32, 37.5),
+        new THREE.Vector3(mid, 1.96 + Math.abs(p1.y - p2.y) * 0.035, baseZ - this.zoomPunch),
+        new THREE.Vector3(mid, 1.05 + Math.min(p1.y, p2.y) * 0.1, 0),
+        clamp(34.4 - d * 0.12, 32.5, 34.4),
         false,
       );
     }
@@ -736,9 +748,9 @@ class Game {
     const loser = p1.isKO ? p1 : p2.isKO ? p2 : null;
     if (loser) {
       this.setCameraGoal(
-        new THREE.Vector3(loser.x, 1.68, 5.95),
+        new THREE.Vector3(loser.x, 1.56, 4.95),
         new THREE.Vector3(loser.x, 0.86, 0),
-        34,
+        33,
         false,
       );
     }
@@ -762,9 +774,9 @@ class Game {
     const winner = this.resultState?.winner;
     if (winner) {
       this.setCameraGoal(
-        new THREE.Vector3(winner.x, 1.64, 5.2),
+        new THREE.Vector3(winner.x, 1.52, 4.35),
         new THREE.Vector3(winner.x, 1.12, 0),
-        32,
+        31.5,
         false,
       );
       winner.state = 'idle';
@@ -870,6 +882,7 @@ class Game {
       this.addShake(0.2, 0.18);
     }
     if (opts?.projectile) this.addShake(0.1, 0.12);
+    this.zoomPunch = Math.max(this.zoomPunch, opts?.heavy ? 0.34 : 0.16);
   }
 
   addShake(amount, duration) {
@@ -937,8 +950,9 @@ class Game {
     el.className = 'float-text';
     el.textContent = text;
     el.style.color = `#${new THREE.Color(color).getHexString()}`;
-    el.style.left = `${clamp((pos.x * 0.5 + 0.5) * window.innerWidth, 50, window.innerWidth - 50)}px`;
-    el.style.top = `${clamp((-pos.y * 0.5 + 0.5) * window.innerHeight, 80, window.innerHeight - 90)}px`;
+    const rect = this.canvas.getBoundingClientRect();
+    el.style.left = `${clamp((pos.x * 0.5 + 0.5) * rect.width, 50, rect.width - 50)}px`;
+    el.style.top = `${clamp((-pos.y * 0.5 + 0.5) * rect.height, 80, rect.height - 90)}px`;
     el.style.fontSize = `${clamp(26 + Math.random() * 8, 26, 38)}px`;
     document.getElementById('app').appendChild(el);
     setTimeout(() => el.remove(), 760);
@@ -959,6 +973,7 @@ class Game {
 
   updateCamera(dt) {
     const goal = this.cameraGoal;
+    this.zoomPunch = damp(this.zoomPunch, 0, 7, dt);
     const lambda = 4.2;
     this.camPos.x = damp(this.camPos.x, goal.position.x, lambda, dt);
     this.camPos.y = damp(this.camPos.y, goal.position.y, lambda, dt);
@@ -1024,15 +1039,21 @@ class Game {
       this.state === 'intro' ? 'ENGAGE // STANDBY' : this.state === 'roundOver' ? 'ROUND COMPLETE' : 'TEST ARENA // 07';
   }
 
+  viewSize() {
+    const width = Math.max(1, this.canvas.clientWidth || window.innerWidth);
+    const height = Math.max(1, this.canvas.clientHeight || window.innerHeight);
+    return { width, height };
+  }
+
   onResize() {
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+    const { width, height } = this.viewSize();
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    this.renderer.setSize(width, height);
+    this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
   }
 }
 
 const game = new Game();
+if (import.meta.env.DEV) window.__rift = game;
 game.init();

@@ -114,7 +114,7 @@ function createSword() {
 function createPod() {
   const group = new THREE.Group();
   group.name = 'pod_042';
-  const shell = new THREE.MeshStandardMaterial({ color: 0xe9e4d8, metalness: 0.55, roughness: 0.36 });
+  const shell = new THREE.MeshStandardMaterial({ color: 0xb8b5aa, metalness: 0.6, roughness: 0.4 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x16171b, metalness: 0.7, roughness: 0.4 });
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff5577 });
 
@@ -212,6 +212,7 @@ export class FighterModel {
     this.sword = createSword();
     this.sword.renderOrder = 4;
     this.pod = createPod();
+    this.pod.scale.setScalar(0.78);
     this.pod.visible = this.def.id === '2b';
     this.hasPod = this.def.id === '2b';
   }
@@ -264,15 +265,20 @@ export class FighterModel {
   applyPose(pose) {
     this.resetPose();
     const f = this.facing;
-    const dir = (x, y, z) => new THREE.Vector3(f * x, y, z).normalize();
+    // Rotate the authored pose around Y for the current facing. Flipping both
+    // forward and lateral keeps asymmetric sampled animation anatomically
+    // correct instead of mirroring the fighter.
+    const dir = (x, y, z) => new THREE.Vector3(f * x, y, f * z).normalize();
     const lean = pose.lean || 0;
     const twist = pose.twist || 0;
+    const spineDir = pose.spineDir || [lean, 1, twist];
+    const neckDir = pose.neckDir || [lean * 0.42, 1, twist * 0.35];
 
     const spine = this.getBone(BONE_MAP[this.def.id].spine);
-    if (spine) this.aim(spine, dir(lean, 1, twist));
+    if (spine) this.aim(spine, dir(...spineDir));
 
     const neck = this.getBone(BONE_MAP[this.def.id].neck);
-    if (neck) this.aim(neck, dir(lean * 0.42, 1, twist * 0.35));
+    if (neck) this.aim(neck, dir(...neckDir));
 
     if (pose.arms) {
       for (const side of ['l', 'r']) {
@@ -296,7 +302,9 @@ export class FighterModel {
       }
     }
 
+    this.inner.position.x = pose.shiftX || 0;
     this.inner.position.y = pose.bob || 0;
+    this.inner.position.z = pose.shiftZ || 0;
     this.inner.rotation.z = pose.roll || 0;
     this.pivot.updateMatrixWorld(true);
   }
@@ -307,17 +315,23 @@ export class FighterModel {
     return b.getWorldPosition(new THREE.Vector3());
   }
 
+  forearmWorld(side = 'r') {
+    const b = this.getBone(BONE_MAP[this.def.id][side === 'l' ? 'armL' : 'armR'][1]);
+    if (!b) return new THREE.Vector3();
+    return b.getWorldPosition(new THREE.Vector3());
+  }
+
   updateAttachments(t, combatPose = {}) {
     if (this.hasPod) {
       const podSide = this.facing;
       const target = new THREE.Vector3(
-        this.root.position.x + podSide * 0.46,
-        this.root.position.y + 1.58 + Math.sin(t * 2.3) * 0.035,
+        this.root.position.x + podSide * 0.32,
+        this.root.position.y + 1.3 + Math.sin(t * 2.3) * 0.035,
         this.root.position.z + 0.04 + Math.cos(t * 1.7) * 0.03,
       );
       if (combatPose.podForward) {
-        target.x += podSide * 0.35;
-        target.y += 0.05;
+        target.x += podSide * 0.4;
+        target.y += 0.12;
       }
       this.pod.position.lerp(target, 0.28);
       this.pod.rotation.y = this.pivot.rotation.y * 0.3 + Math.sin(t * 1.4) * 0.18;
@@ -329,27 +343,32 @@ export class FighterModel {
       return;
     }
     const hand = this.handWorld('r');
+    const fore = this.forearmWorld('r');
     this.sword.position.copy(hand);
+    // The blade follows the actual hand/forearm line, then adds the authored
+    // swing arc. This keeps the grip attached to sampled animation poses instead
+    // of letting the sword float on a fixed world-space angle.
+    const handDir = hand.clone().sub(fore);
+    if (handDir.lengthSq() < 1e-6) handDir.set(this.facing, -0.2, 0);
+    handDir.normalize();
+    const swingAxis = new THREE.Vector3(0, 0, 1);
     let target;
     if (combatPose.sword === 'slash') {
       const p = clamp(combatPose.slashProgress || 0, 0, 1);
-      const angle = (-0.75 + p * 2.5) * this.facing;
-      target = new THREE.Vector3(
-        this.facing * Math.cos(angle),
-        Math.sin(angle) * 0.82 + 0.1,
-        0.18 * Math.sin(p * Math.PI),
-      );
+      const angle = (-0.95 + p * 2.3) * this.facing;
+      target = handDir.clone().applyAxisAngle(swingAxis, angle);
+      target.z += 0.22 * Math.sin(p * Math.PI) * this.facing;
     } else if (combatPose.sword === 'thrust') {
-      target = new THREE.Vector3(this.facing, 0.12, 0.04);
+      target = handDir.clone().lerp(new THREE.Vector3(this.facing, 0.1, 0.04), 0.35);
     } else if (combatPose.sword === 'up') {
-      target = new THREE.Vector3(this.facing * 0.18, 1, 0.05);
+      target = handDir.clone().lerp(new THREE.Vector3(this.facing * 0.18, 1, 0.05), 0.45);
     } else {
-      target = new THREE.Vector3(-this.facing * 0.2, 0.86, 0.48);
+      target = handDir.clone().lerp(new THREE.Vector3(-this.facing * 0.2, 0.86, 0.48), 0.35);
     }
     const q = new THREE.Quaternion().setFromUnitVectors(UP, target.normalize());
     this.sword.quaternion.slerp(q, combatPose.sword ? 0.55 : 0.2);
     this.sword.visible = combatPose.sword !== 'hidden';
-    this.sword.scale.setScalar((combatPose.swordScale || 1) * 0.84);
+    this.sword.scale.setScalar((combatPose.swordScale || 1) * 0.72);
   }
 }
 
