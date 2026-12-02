@@ -26,6 +26,74 @@ function blendDir(a, b, t) {
   return [x / len, y / len, z / len];
 }
 
+function clonePose(pose) {
+  return {
+    lean: pose.lean,
+    bob: pose.bob,
+    roll: pose.roll,
+    twist: pose.twist,
+    shiftX: pose.shiftX,
+    shiftZ: pose.shiftZ,
+    spineDir: pose.spineDir ? [...pose.spineDir] : null,
+    neckDir: pose.neckDir ? [...pose.neckDir] : null,
+    arms: {
+      l: { upper: [...pose.arms.l.upper], fore: [...pose.arms.l.fore] },
+      r: { upper: [...pose.arms.r.upper], fore: [...pose.arms.r.fore] },
+    },
+    legs: {
+      l: { thigh: [...pose.legs.l.thigh], calf: [...pose.legs.l.calf] },
+      r: { thigh: [...pose.legs.r.thigh], calf: [...pose.legs.r.calf] },
+    },
+  };
+}
+
+function applySampleToPose(pose, sample, mask, weight, bobWeight) {
+  const w = clamp(weight, 0, 1);
+  if (mask?.arms !== false) {
+    pose.arms.l.upper = blendDir(pose.arms.l.upper, sample.al, w);
+    pose.arms.l.fore = blendDir(pose.arms.l.fore, sample.fl, w);
+    pose.arms.r.upper = blendDir(pose.arms.r.upper, sample.ar, w);
+    pose.arms.r.fore = blendDir(pose.arms.r.fore, sample.fr, w);
+  }
+  if (mask?.legs !== false) {
+    pose.legs.l.thigh = blendDir(pose.legs.l.thigh, sample.tl, w);
+    pose.legs.l.calf = blendDir(pose.legs.l.calf, sample.cl, w);
+    pose.legs.r.thigh = blendDir(pose.legs.r.thigh, sample.tr, w);
+    pose.legs.r.calf = blendDir(pose.legs.r.calf, sample.cr, w);
+  }
+  if (mask?.spine !== false) {
+    pose.spineDir = blendDir([pose.lean, 1, pose.twist || 0], sample.s, w);
+    pose.neckDir = blendDir([pose.lean * 0.42, 1, (pose.twist || 0) * 0.35], sample.n, w);
+  }
+  pose.bob = lerp(pose.bob, sample.b, w * bobWeight);
+  return pose;
+}
+
+function mixPose(a, b, t) {
+  const aSpine = a.spineDir || [a.lean, 1, a.twist || 0];
+  const bSpine = b.spineDir || [b.lean, 1, b.twist || 0];
+  const aNeck = a.neckDir || [a.lean * 0.42, 1, (a.twist || 0) * 0.35];
+  const bNeck = b.neckDir || [b.lean * 0.42, 1, (b.twist || 0) * 0.35];
+  return {
+    lean: lerp(a.lean, b.lean, t),
+    bob: lerp(a.bob, b.bob, t),
+    roll: lerp(a.roll, b.roll, t),
+    twist: lerp(a.twist, b.twist, t),
+    shiftX: lerp(a.shiftX || 0, b.shiftX || 0, t),
+    shiftZ: lerp(a.shiftZ || 0, b.shiftZ || 0, t),
+    spineDir: blendDir(aSpine, bSpine, t),
+    neckDir: blendDir(aNeck, bNeck, t),
+    arms: {
+      l: { upper: blendDir(a.arms.l.upper, b.arms.l.upper, t), fore: blendDir(a.arms.l.fore, b.arms.l.fore, t) },
+      r: { upper: blendDir(a.arms.r.upper, b.arms.r.upper, t), fore: blendDir(a.arms.r.fore, b.arms.r.fore, t) },
+    },
+    legs: {
+      l: { thigh: blendDir(a.legs.l.thigh, b.legs.l.thigh, t), calf: blendDir(a.legs.l.calf, b.legs.l.calf, t) },
+      r: { thigh: blendDir(a.legs.r.thigh, b.legs.r.thigh, t), calf: blendDir(a.legs.r.calf, b.legs.r.calf, t) },
+    },
+  };
+}
+
 export class Fighter {
   constructor(game, def, index, model) {
     this.game = game;
@@ -68,6 +136,14 @@ export class Fighter {
     this.superGlow = 0;
     this.animClip = null;
     this.animWeight = 0;
+    this.animLastSample = null;
+    this.animLastMask = null;
+    this.animLastBobWeight = 1;
+    this.animPrevSample = null;
+    this.animPrevMask = null;
+    this.animPrevWeight = 0;
+    this.animPrevBobWeight = 1;
+    this.animBlend = 1;
     this.walkPhase = 0;
     this.reaction = 0;
     this.reactionClip = 'Hit_Chest';
@@ -124,6 +200,14 @@ export class Fighter {
     this.jumpsUsed = 0;
     this.animClip = null;
     this.animWeight = 0;
+    this.animLastSample = null;
+    this.animLastMask = null;
+    this.animLastBobWeight = 1;
+    this.animPrevSample = null;
+    this.animPrevMask = null;
+    this.animPrevWeight = 0;
+    this.animPrevBobWeight = 1;
+    this.animBlend = 1;
     this.walkPhase = 0;
     this.reaction = 0;
     this.reactionClip = 'Hit_Chest';
@@ -663,7 +747,7 @@ export class Fighter {
 
   applySampledAnimation(pose, t, dt) {
     const bank = this.game.animations;
-    if (!bank) return;
+    if (!bank) return pose;
     let clip = null;
     let phase = 0;
     let targetWeight = 0;
@@ -693,7 +777,14 @@ export class Fighter {
       const kind = a.kind;
       if (kind === 'light') {
         if (this.def.id === '2b') {
-          use(a.chainStep === 1 ? 'Sword_Attack_RM' : 'Sword_Attack', progress, 0.84, { loop: false });
+          use(a.chainStep === 1 ? 'Sword_Attack_RM' : 'Sword_Attack', progress, 0.84, {
+            loop: false,
+            // The source clip includes root motion that this rig does not apply,
+            // so its legs slide into a split stance. Keep the sampled upper body
+            // and drive the legs from the planted procedural stance instead.
+            mask: { legs: false },
+            bobWeight: 0.35,
+          });
         } else if (a.chainStep === 2) {
           use('Punch_Cross', progress, 0.5, {
             loop: false,
@@ -705,7 +796,11 @@ export class Fighter {
         }
       } else if (kind === 'heavy') {
         if (this.def.id === '2b') {
-          use('Sword_Attack', progress, 0.88, { loop: false });
+          use('Sword_Attack', progress, 0.88, {
+            loop: false,
+            mask: { legs: false },
+            bobWeight: 0.35,
+          });
         } else {
           use('Punch_Cross', progress, 0.48, {
             loop: false,
@@ -727,7 +822,11 @@ export class Fighter {
         }
       } else if (kind === 'ability') {
         if (this.def.id === '2b') {
-          use('Sword_Attack_RM', progress, 0.86, { loop: false });
+          use('Sword_Attack_RM', progress, 0.86, {
+            loop: false,
+            mask: { legs: false },
+            bobWeight: 0.35,
+          });
         } else {
           use('Punch_Cross', progress, 0.3, {
             loop: false,
@@ -765,35 +864,54 @@ export class Fighter {
 
     if (!clip) {
       this.animClip = null;
+      this.animLastSample = null;
+      this.animPrevSample = null;
+      this.animBlend = 1;
       this.animWeight = damp(this.animWeight, 0, 12, dt);
-      return;
+      return pose;
     }
+
+    // Cross-fade between the outgoing and incoming sampled clips. Without this,
+    // the sampled contribution disappears in one frame when an attack ends,
+    // which makes the legs snap out of the strike pose.
     if (clip !== this.animClip) {
+      if (this.animClip && this.animLastSample) {
+        this.animPrevSample = this.animLastSample;
+        this.animPrevMask = this.animLastMask;
+        this.animPrevWeight = this.animWeight;
+        this.animPrevBobWeight = this.animLastBobWeight;
+        this.animBlend = 0;
+      } else {
+        this.animPrevSample = null;
+        this.animBlend = 1;
+      }
       this.animClip = clip;
-      this.animWeight = 0;
     }
+
     this.animWeight = damp(this.animWeight, targetWeight, 13, dt);
     const sample = bank.sample(clip, phase, loop);
-    if (!sample) return;
-    const w = clamp(this.animWeight, 0, 1);
+    if (!sample) return pose;
+    this.animLastSample = sample;
+    this.animLastMask = mask;
+    this.animLastBobWeight = bobWeight;
 
-    if (mask?.arms !== false) {
-      pose.arms.l.upper = blendDir(pose.arms.l.upper, sample.al, w);
-      pose.arms.l.fore = blendDir(pose.arms.l.fore, sample.fl, w);
-      pose.arms.r.upper = blendDir(pose.arms.r.upper, sample.ar, w);
-      pose.arms.r.fore = blendDir(pose.arms.r.fore, sample.fr, w);
+    if (this.animPrevSample && this.animBlend < 1) {
+      this.animBlend = Math.min(1, this.animBlend + dt / 0.13);
+      const blend = smoothstep(0, 1, this.animBlend);
+      const base = clonePose(pose);
+      const prev = applySampleToPose(
+        clonePose(base),
+        this.animPrevSample,
+        this.animPrevMask,
+        this.animPrevWeight,
+        this.animPrevBobWeight,
+      );
+      const curr = applySampleToPose(clonePose(base), sample, mask, this.animWeight, bobWeight);
+      if (this.animBlend >= 1) this.animPrevSample = null;
+      return mixPose(prev, curr, blend);
     }
-    if (mask?.legs !== false) {
-      pose.legs.l.thigh = blendDir(pose.legs.l.thigh, sample.tl, w);
-      pose.legs.l.calf = blendDir(pose.legs.l.calf, sample.cl, w);
-      pose.legs.r.thigh = blendDir(pose.legs.r.thigh, sample.tr, w);
-      pose.legs.r.calf = blendDir(pose.legs.r.calf, sample.cr, w);
-    }
-    if (mask?.spine !== false) {
-      pose.spineDir = blendDir([pose.lean, 1, pose.twist || 0], sample.s, w);
-      pose.neckDir = blendDir([pose.lean * 0.42, 1, (pose.twist || 0) * 0.35], sample.n, w);
-    }
-    pose.bob = lerp(pose.bob, sample.b, w * bobWeight);
+
+    return applySampleToPose(pose, sample, mask, this.animWeight, bobWeight);
   }
 
   buildPose(t, dt) {
@@ -958,8 +1076,7 @@ export class Fighter {
     // the 2.5D silhouette read better against the floor.
     bob += 0.004;
     const pose = { lean, bob, roll, twist, arms, legs };
-    this.applySampledAnimation(pose, t, dt);
-    return pose;
+    return this.applySampledAnimation(pose, t, dt);
   }
 
   dispose() {
