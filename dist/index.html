@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#06080f" />
+    <meta name="description" content="MUKTIVERSO: Fist of Ages — a fast, cinematic 2.5D fighting game for mobile and desktop." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2305070d'/%3E%3Cpath d='M36 6 16 36h14l-4 22 22-34H34z' fill='%2329f2ff'/%3E%3C/svg%3E" />
+    <title>MUKTIVERSO — Fist of Ages</title>
+    <script type="module" crossorigin src="/assets/index-BVAmMyAk.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Ic8ReaFC.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="3D fighting arena"></canvas>
+      <div class="screen-fx" id="screen-fx"></div>
+      <div class="vignette"></div>
+      <div class="grain"></div>
+
+      <!-- ── LOADING ───────────────────────────────────────────── -->
+      <section id="loading-screen" class="screen is-active loading-screen">
+        <div class="loader-mark">
+          <span class="mark-line"></span>
+          <span class="loader-title">MUKTIVERSO</span>
+          <span class="mark-line"></span>
+        </div>
+        <div class="loader-bar"><i></i></div>
+        <p class="loader-copy">FORGING CHAMPIONS</p>
+      </section>
+
+      <!-- ── TITLE ─────────────────────────────────────────────── -->
+      <section id="title-screen" class="screen menu-screen">
+        <header class="top-rail">
+          <div class="rail-brand"><span class="dot"></span> MUKTIVERSO <em>ARCADE SYSTEM</em></div>
+          <div class="rail-meta">WEBGL · 2.5D · v1.0</div>
+        </header>
+
+        <div class="title-copy">
+          <div class="eyebrow"><span></span> A CINEMATIC FIGHTING EXPERIENCE</div>
+          <h1 class="logo" aria-label="Muktiverso">
+            <span class="logo-top">MUKTI</span>
+            <span class="logo-bottom">VERSO<span class="logo-dot">.</span></span>
+          </h1>
+          <div class="logo-ribbon"><b>FIST OF AGES</b></div>
+          <p class="tagline">Six legends. Four arenas.<br />One name that echoes forever.</p>
+
+          <nav class="main-menu" aria-label="Main menu">
+            <button class="menu-btn primary" data-mode="arcade">
+              <span class="btn-index">01</span>
+              <span class="btn-copy"><b>ARCADE</b><small>Battle the gauntlet</small></span>
+              <span class="btn-arrow">↗</span>
+            </button>
+            <button class="menu-btn" data-mode="versus">
+              <span class="btn-index">02</span>
+              <span class="btn-copy"><b>LOCAL VERSUS</b><small>Two players, one screen</small></span>
+              <span class="btn-arrow">↗</span>
+            </button>
+            <button class="menu-btn" data-mode="training">
+              <span class="btn-index">03</span>
+              <span class="btn-copy"><b>TRAINING</b><small>Unlimited health lab</small></span>
+              <span class="btn-arrow">↗</span>
+            </button>
+          </nav>
+
+          <div class="title-actions">
+            <button class="ghost-btn" data-open="settings">SETTINGS</button>
+            <button class="ghost-btn" data-open="howto">HOW TO PLAY</button>
+          </div>
+        </div>
+
+        <aside class="title-side">
+          <div class="side-line"></div>
+          <div class="side-stamp">SEASON<br /><b>01</b></div>
+          <div class="side-note">BEST OF 3<br />ROUNDS</div>
+        </aside>
+
+        <footer class="title-footer">
+          <div class="ticker"><span>STORM FIST</span><i></i><span>CRIMSON EDGE</span><i></i><span>IRON BULWARK</span><i></i><span>NIGHT STEP</span><i></i><span>SOLAR RHYTHM</span><i></i><span>GLACIER MUAI</span></div>
+          <div class="sound-toggle" id="title-sound">
+            <span class="sound-icon">◉</span><span id="sound-label">SOUND ON</span>
+          </div>
+        </footer>
+      </section>
+
+      <!-- ── CHARACTER SELECT ──────────────────────────────────── -->
+      <section id="select-screen" class="screen sub-screen">
+        <header class="sub-head">
+          <button class="round-btn" data-back aria-label="Back">←</button>
+          <div class="sub-title">
+            <span class="kicker">THE ROSTER</span>
+            <h2 id="select-heading">CHOOSE YOUR FIGHTER</h2>
+          </div>
+          <div class="sub-badge" id="select-mode-badge">ARCADE</div>
+        </header>
+
+        <div class="select-layout">
+          <div class="fighter-grid" id="fighter-grid" role="list"></div>
+          <aside class="fighter-detail" id="fighter-detail">
+            <div class="detail-watermark" id="detail-watermark">01</div>
+            <div class="detail-top">
+              <span class="detail-role" id="detail-role">BALANCED</span>
+              <span class="detail-number" id="detail-number">01 / 06</span>
+            </div>
+            <h3 id="detail-name">KAI</h3>
+            <p class="detail-title" id="detail-title">THE STORM MONK</p>
+            <p class="detail-bio" id="detail-bio"></p>
+            <div class="style-row">
+              <span>STYLE</span><b id="detail-style">KARATE</b>
+              <span>SPECIAL</span><b id="detail-special">THUNDER PALM</b>
+            </div>
+            <div class="stat-list" id="detail-stats"></div>
+            <div class="detail-ability">
+              <span class="ability-tag">SIGNATURE</span>
+              <p id="detail-ability"></p>
+            </div>
+          </aside>
+        </div>
+
+        <footer class="sub-foot">
+          <div class="player-picks">
+            <div class="pick p1 active" id="pick-p1">
+              <span class="pick-label">P1</span>
+              <span class="pick-name" id="pick-p1-name">SELECTING…</span>
+            </div>
+            <div class="pick p2" id="pick-p2">
+              <span class="pick-label">P2</span>
+              <span class="pick-name" id="pick-p2-name">—</span>
+            </div>
+          </div>
+          <div class="select-hint" id="select-hint">Pick your fighter</div>
+          <button class="cta cta-sm" id="select-continue" disabled>CONFIRM →</button>
+        </footer>
+      </section>
+
+      <!-- ── ARENA SELECT ──────────────────────────────────────── -->
+      <section id="arena-screen" class="screen sub-screen">
+        <header class="sub-head">
+          <button class="round-btn" data-back aria-label="Back">←</button>
+          <div class="sub-title">
+            <span class="kicker">THE WORLD STAGE</span>
+            <h2>CHOOSE YOUR ARENA</h2>
+          </div>
+          <div class="sub-badge" id="arena-mode-badge">ARCADE</div>
+        </header>
+
+        <div class="arena-layout">
+          <div class="arena-grid" id="arena-grid"></div>
+          <aside class="arena-detail">
+            <span class="detail-role" id="arena-tag">NEO-KYOTO</span>
+            <h3 id="arena-name">NEON DOJO</h3>
+            <p id="arena-desc"></p>
+            <div class="arena-meta">
+              <div><span>TIME</span><b id="arena-time">22:40</b></div>
+              <div><span>CROWD</span><b id="arena-crowd">ROOFTOP</b></div>
+              <div><span>HAZARD</span><b id="arena-hazard">NONE</b></div>
+            </div>
+            <div class="versus-preview" id="versus-preview"></div>
+          </aside>
+        </div>
+
+        <footer class="sub-foot">
+          <div class="select-hint">The stage is set. No excuses.</div>
+          <div class="arena-nav">
+            <button class="ghost-btn" id="arena-random">RANDOM</button>
+            <button class="cta cta-sm" id="arena-fight">FIGHT →</button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- ── HUD ───────────────────────────────────────────────── -->
+      <section id="hud" class="hud" aria-live="polite">
+        <div class="hud-top">
+          <div class="fighter-hud p1">
+            <div class="portrait" id="p1-portrait"><span>KAI</span></div>
+            <div class="bar-stack">
+              <div class="name-row">
+                <span class="fighter-name" id="p1-name">KAI</span>
+                <span class="fighter-style" id="p1-style">KARATE</span>
+              </div>
+              <div class="health-shell">
+                <div class="health-ghost" id="p1-health-ghost"></div>
+                <div class="health-fill" id="p1-health"></div>
+                <div class="health-shine"></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter"><i id="p1-meter"></i></div>
+                <span class="meter-label" id="p1-meter-label">SPECIAL</span>
+              </div>
+            </div>
+            <div class="round-pips" id="p1-rounds"><i></i><i></i></div>
+          </div>
+
+          <div class="timer-stack">
+            <div class="timer" id="timer">60</div>
+            <div class="timer-caption" id="round-caption">ROUND 1</div>
+          </div>
+
+          <div class="fighter-hud p2">
+            <div class="round-pips" id="p2-rounds"><i></i><i></i></div>
+            <div class="bar-stack">
+              <div class="name-row">
+                <span class="fighter-style" id="p2-style">KENJUTSU</span>
+                <span class="fighter-name" id="p2-name">RAVEN</span>
+              </div>
+              <div class="health-shell">
+                <div class="health-ghost" id="p2-health-ghost"></div>
+                <div class="health-fill" id="p2-health"></div>
+                <div class="health-shine"></div>
+              </div>
+              <div class="meter-row">
+                <span class="meter-label" id="p2-meter-label">SPECIAL</span>
+                <div class="meter"><i id="p2-meter"></i></div>
+              </div>
+            </div>
+            <div class="portrait" id="p2-portrait"><span>RVN</span></div>
+          </div>
+        </div>
+
+        <button class="pause-trigger" id="pause-trigger" aria-label="Pause">Ⅱ</button>
+
+        <div class="combo-counter p1-combo" id="combo-p1">
+          <span class="combo-num">2</span><span class="combo-word">HIT</span><span class="combo-name">COMBO</span>
+        </div>
+        <div class="combo-counter p2-combo" id="combo-p2">
+          <span class="combo-num">2</span><span class="combo-word">HIT</span><span class="combo-name">COMBO</span>
+        </div>
+
+        <div class="announcement" id="announcement">
+          <div class="ann-kicker" id="ann-kicker">ROUND 1</div>
+          <div class="ann-main" id="ann-main">FIGHT</div>
+          <div class="ann-sub" id="ann-sub"></div>
+        </div>
+
+        <div class="training-chip" id="training-chip">TRAINING · INFINITE HEALTH · <span id="dummy-mode-label">AI ACTIVE</span></div>
+      </section>
+
+      <!-- ── TOUCH CONTROLS ───────────────────────────────────── -->
+      <div id="touch-controls" class="touch-controls">
+        <div class="joystick touch-el" id="p1-stick" data-control="p1-stick">
+          <div class="stick-ring"></div>
+          <div class="stick-knob"></div>
+          <div class="stick-hint">MOVE<span>↑ JUMP</span></div>
+        </div>
+
+        <div class="action-cluster" id="p1-actions">
+          <button class="fight-btn light touch-el" id="btn-light" data-control="p1-light" data-label="LIGHT" aria-label="Light attack">
+            <span class="glyph">✦</span><b>LIGHT</b>
+          </button>
+          <button class="fight-btn heavy touch-el" id="btn-heavy" data-control="p1-heavy" data-label="HEAVY" aria-label="Heavy attack">
+            <span class="glyph">✹</span><b>HEAVY</b>
+          </button>
+          <button class="fight-btn special touch-el" id="btn-special" data-control="p1-special" data-label="SPECIAL" aria-label="Special attack">
+            <span class="glyph">◈</span><b>SPECIAL</b>
+          </button>
+          <button class="fight-btn guard touch-el" id="btn-guard" data-control="p1-guard" data-label="GUARD" aria-label="Guard">
+            <span class="glyph">⬡</span><b>GUARD</b>
+          </button>
+          <button class="fight-btn jump touch-el" id="btn-jump" data-control="p1-jump" data-label="JUMP" aria-label="Jump">
+            <span class="glyph">↑</span><b>JUMP</b>
+          </button>
+        </div>
+
+        <div class="p2-touch" id="p2-touch">
+          <div class="joystick touch-el p2" id="p2-stick" data-control="p2-stick">
+            <div class="stick-ring"></div>
+            <div class="stick-knob"></div>
+            <div class="stick-hint">P2<span>↑ JUMP</span></div>
+          </div>
+          <div class="action-cluster p2-actions" id="p2-actions">
+            <button class="fight-btn light p2-btn touch-el" id="p2-btn-light" data-control="p2-light" aria-label="P2 light attack"><span class="glyph">✦</span><b>L</b></button>
+            <button class="fight-btn heavy p2-btn touch-el" id="p2-btn-heavy" data-control="p2-heavy" aria-label="P2 heavy attack"><span class="glyph">✹</span><b>H</b></button>
+            <button class="fight-btn special p2-btn touch-el" id="p2-btn-special" data-control="p2-special" aria-label="P2 special attack"><span class="glyph">◈</span><b>S</b></button>
+            <button class="fight-btn guard p2-btn touch-el" id="p2-btn-guard" data-control="p2-guard" aria-label="P2 guard"><span class="glyph">⬡</span><b>G</b></button>
+            <button class="fight-btn jump p2-btn touch-el" id="p2-btn-jump" data-control="p2-jump" aria-label="P2 jump"><span class="glyph">↑</span><b>J</b></button>
+          </div>
+        </div>
+
+        <button class="customize-toggle" id="customize-toggle" title="Move controls">✥</button>
+        <button class="customize-done" id="customize-done">DONE</button>
+      </div>
+
+      <!-- ── PAUSE ─────────────────────────────────────────────── -->
+      <section id="pause-screen" class="screen overlay-screen">
+        <div class="overlay-card pause-card">
+          <span class="kicker">MATCH PAUSED</span>
+          <h2>TIME OUT?</h2>
+          <div class="pause-actions">
+            <button class="menu-btn primary" id="resume-btn"><span class="btn-index">▶</span><span class="btn-copy"><b>RESUME</b><small>Back to the fight</small></span></button>
+            <button class="menu-btn" id="rematch-btn"><span class="btn-index">↺</span><span class="btn-copy"><b>RESTART MATCH</b><small>Run it back</small></span></button>
+            <button class="menu-btn" id="controls-btn"><span class="btn-index">✥</span><span class="btn-copy"><b>CUSTOMIZE CONTROLS</b><small>Drag to reposition</small></span></button>
+            <button class="menu-btn" id="quit-btn"><span class="btn-index">×</span><span class="btn-copy"><b>QUIT TO TITLE</b><small>Return to menu</small></span></button>
+          </div>
+          <div class="pause-tip">KEYBOARD · P1 WASD + J K L · P2 ARROWS + NUM 1 2 3</div>
+        </div>
+      </section>
+
+      <!-- ── RESULTS ───────────────────────────────────────────── -->
+      <section id="results-screen" class="screen overlay-screen">
+        <div class="results-wrap">
+          <div class="result-banner">
+            <span class="kicker" id="result-kicker">MATCH COMPLETE</span>
+            <h2 id="result-title">VICTORY</h2>
+            <p id="result-sub">KAI WINS THE MATCH</p>
+          </div>
+          <div class="result-stats">
+            <div><span>ROUNDS</span><b id="result-rounds">2 — 0</b></div>
+            <div><span>MAX COMBO</span><b id="result-combo">5 HITS</b></div>
+            <div><span>TIME</span><b id="result-time">01:12</b></div>
+          </div>
+          <div class="result-actions">
+            <button class="cta" id="result-primary">NEXT FIGHTER →</button>
+            <button class="ghost-btn" id="result-secondary">REMATCH</button>
+            <button class="ghost-btn" id="result-menu">TITLE SCREEN</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── SETTINGS / HOW TO PLAY ────────────────────────────── -->
+      <section id="settings-screen" class="screen overlay-screen">
+        <div class="overlay-card settings-card">
+          <div class="overlay-head">
+            <span class="kicker">SYSTEM</span>
+            <h2>SETTINGS</h2>
+            <button class="round-btn overlay-close" data-close-settings>×</button>
+          </div>
+          <div class="settings-grid">
+            <div class="setting-row">
+              <div><b>SOUND</b><small>Battle audio &amp; effects</small></div>
+              <button class="switch on" id="set-sound"><i></i></button>
+            </div>
+            <div class="setting-row">
+              <div><b>HAPTICS</b><small>Vibration on impact</small></div>
+              <button class="switch on" id="set-haptics"><i></i></button>
+            </div>
+            <div class="setting-row">
+              <div><b>QUALITY</b><small>Dynamic resolution target</small></div>
+              <div class="segmented" id="set-quality">
+                <button data-q="auto" class="active">AUTO</button><button data-q="high">HIGH</button><button data-q="low">LOW</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div><b>TOUCH CONTROLS</b><small>On-screen fight pad</small></div>
+              <div class="segmented" id="set-touch">
+                <button data-t="auto" class="active">AUTO</button><button data-t="on">ON</button><button data-t="off">OFF</button>
+              </div>
+            </div>
+          </div>
+          <div class="settings-actions">
+            <button class="ghost-btn" id="settings-customize">CUSTOMIZE CONTROLS</button>
+            <button class="ghost-btn" id="reset-controls">RESET LAYOUT</button>
+          </div>
+          <div class="settings-note">Progress and control layout are saved on this device.</div>
+        </div>
+      </section>
+
+      <section id="howto-screen" class="screen overlay-screen">
+        <div class="overlay-card howto-card">
+          <div class="overlay-head">
+            <span class="kicker">FIELD MANUAL</span>
+            <h2>HOW TO FIGHT</h2>
+            <button class="round-btn overlay-close" data-close-howto>×</button>
+          </div>
+          <div class="howto-grid">
+            <div class="howto-item"><b class="key">LIGHT</b><span>Fast poke. Chains into heavy and special. Great combo starter.</span></div>
+            <div class="howto-item"><b class="key">HEAVY</b><span>Slow, punishing strike. Launches on hit and cracks guards.</span></div>
+            <div class="howto-item"><b class="key">SPECIAL</b><span>Signature technique. Costs 30 meter. Each fighter plays differently.</span></div>
+            <div class="howto-item"><b class="key">GUARD</b><span>Hold to block. Blocked hits deal chip damage; guard can break.</span></div>
+            <div class="howto-item"><b class="key">JUMP</b><span>Joystick up or JUMP. Air attacks beat low pokes and projectiles.</span></div>
+            <div class="howto-item"><b class="key">COMBOS</b><span>Cancel a connected light into heavy, then a special. Watch the counter.</span></div>
+          </div>
+          <div class="howto-controls">
+            <div><span>P1</span> WASD move · W jump · S guard · J light · K heavy · L special</div>
+            <div><span>P2</span> Arrows move · ↑ jump · ↓ guard · NUM 1/2/3 attacks</div>
+            <div><span>TOUCH</span> Left stick moves &amp; jumps · right buttons strike</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── ROTATE ────────────────────────────────────────────── -->
+      <div id="rotate-overlay" class="rotate-overlay">
+        <div class="rotate-phone"><i></i></div>
+        <h2>ROTATE YOUR DEVICE</h2>
+        <p>MUKTIVERSO fights in landscape. Turn your phone to continue.</p>
+      </div>
+    </div>
+  </body>
+</html>
