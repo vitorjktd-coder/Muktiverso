@@ -19,6 +19,10 @@ export const CHARACTERS = [
     maxHealth: 1000,
     walkSpeed: 4.8,
     backSpeed: 4.15,
+    // Ground distance covered by one full cycle of each baked locomotion clip.
+    // Measured from the retargeted foot contacts so playback cadence matches
+    // the fighter's actual movement instead of sliding.
+    locomotionStride: { walk: 0.95, jog: 3.2, sprint: 2.93, crouch: 0.97 },
     jumpForce: 9.2,
     gravity: 24,
     weight: 0.95,
@@ -88,6 +92,7 @@ export const CHARACTERS = [
     maxHealth: 1150,
     walkSpeed: 3.9,
     backSpeed: 3.45,
+    locomotionStride: { walk: 0.94, jog: 3.1, sprint: 2.69, crouch: 0.86 },
     jumpForce: 8.4,
     gravity: 25,
     weight: 1.1,

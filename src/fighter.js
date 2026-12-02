@@ -4,6 +4,8 @@ import { clamp, damp, lerp, rand, smoothstep } from './utils.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
+const DEFAULT_LOCOMOTION_STRIDE = { walk: 0.95, jog: 3.15, sprint: 2.85, crouch: 0.92 };
+
 function armsGuard() {
   return {
     l: { upper: [0.16, -0.86, 0.28], fore: [0.42, 0.72, 0.16] },
@@ -120,6 +122,7 @@ export class Fighter {
     this.z = 0;
     this.vx = 0;
     this.vy = 0;
+    this.locomotionSpeed = 0;
     this.grounded = true;
     this.jumpsUsed = 0;
     this.blocking = false;
@@ -188,6 +191,7 @@ export class Fighter {
     this.y = 0;
     this.vx = 0;
     this.vy = 0;
+    this.locomotionSpeed = 0;
     this.grounded = true;
     this.isKO = false;
     this.koTimer = 0;
@@ -239,6 +243,19 @@ export class Fighter {
     return this.facing;
   }
 
+  get locomotion() {
+    const stride = this.def.locomotionStride || DEFAULT_LOCOMOTION_STRIDE;
+    // Use the intended movement speed, not the residual velocity that
+    // updatePhysics has already damped for this frame.
+    const speed = Math.abs(this.locomotionSpeed || this.vx);
+    // The baked clips have very different stride lengths. Pick the one whose
+    // ground travel matches the current speed instead of playing a slow walk
+    // cycle under fast root movement.
+    if (speed >= 4.1) return { clip: 'Sprint_Loop', stride: stride.sprint };
+    if (speed >= 2.4) return { clip: 'Jog_Fwd_Loop', stride: stride.jog };
+    return { clip: 'Walk_Loop', stride: stride.walk };
+  }
+
   update(dt, input) {
     this.stateTimer += dt;
     this.comboTimer = Math.max(0, this.comboTimer - dt);
@@ -251,10 +268,14 @@ export class Fighter {
     this.landTimer = Math.max(0, this.landTimer - dt);
     if (!this.grounded) this.airTime += dt;
     else this.airTime = 0;
-    if (this.state === 'walk') {
-      const speed = Math.abs(this.vx);
+    if (this.state === 'walk' || (this.state === 'crouch' && this.locomotionSpeed > 0.05)) {
+      const speed = Math.abs(this.locomotionSpeed || this.vx);
+      const stride = this.state === 'crouch'
+        ? (this.def.locomotionStride || DEFAULT_LOCOMOTION_STRIDE).crouch
+        : this.locomotion.stride;
       const direction = Math.sign(this.vx * this.facing) || 1;
-      this.walkPhase = (this.walkPhase + dt * (0.9 + speed * 0.3) * direction + 1) % 1;
+      // One play cycle per stride of ground travel keeps the feet planted.
+      this.walkPhase = (this.walkPhase + dt * (speed / Math.max(0.1, stride)) * direction + 1) % 1;
     }
     this.addMeter(dt * 1.05);
 
@@ -348,6 +369,7 @@ export class Fighter {
         this.state = 'idle';
         this.vx = 0;
       }
+      this.locomotionSpeed = Math.abs(this.vx);
     } else {
       this.blocking = false;
       this.crouching = false;
@@ -847,9 +869,14 @@ export class Fighter {
     } else if (this.landTimer > 0 && this.grounded) {
       use('Jump_Land', 1 - clamp(this.landTimer / 0.24, 0, 1), 0.5, { loop: false, bobWeight: 0.4 });
     } else if (state === 'walk') {
-      use('Walk_Loop', this.walkPhase, 0.56, { bobWeight: 0.7 });
+      const clipName = bank.has(this.locomotion.clip) ? this.locomotion.clip : 'Walk_Loop';
+      use(clipName, this.walkPhase, 0.96, { bobWeight: 1 });
     } else if (state === 'crouch') {
-      use('Crouch_Idle_Loop', (t * 0.45) % 1, 0.58, { bobWeight: 0.6 });
+      if (Math.abs(this.vx) > 0.05 && bank.has('Crouch_Fwd_Loop')) {
+        use('Crouch_Fwd_Loop', this.walkPhase, 0.9, { bobWeight: 1 });
+      } else {
+        use('Crouch_Idle_Loop', (t * 0.45) % 1, 0.58, { bobWeight: 0.6 });
+      }
     } else if (state === 'jump') {
       if (this.vy > 1.4) {
         use('Jump_Start', clamp(this.airTime / 0.6, 0, 1), 0.6, { loop: false, bobWeight: 0.2 });
@@ -924,14 +951,17 @@ export class Fighter {
     const state = this.state;
 
     if (state === 'walk') {
-      const stride = Math.sin(t * 10.5) * 0.48;
-      legs.l.thigh = [0.2 + stride, -0.88, 0.1];
-      legs.r.thigh = [-0.17 - stride, -0.88, -0.1];
-      legs.l.calf = [-0.06 - Math.max(0, stride) * 0.4, -0.98, 0.04];
-      legs.r.calf = [0.12 + Math.max(0, -stride) * 0.4, -0.96, -0.04];
-      arms.l.fore = [0.45 + stride * 0.3, 0.7, 0.16];
-      arms.r.fore = [0.5 - stride * 0.3, 0.66, -0.12];
-      bob = Math.abs(Math.sin(t * 10.5)) * 0.035;
+      // Drive the procedural fallback from the same phase as the sampled clip,
+      // so blending the two does not produce two competing gaits.
+      const swing = Math.sin(this.walkPhase * Math.PI * 2);
+      const step = swing * 0.48;
+      legs.l.thigh = [0.2 + step, -0.88, 0.1];
+      legs.r.thigh = [-0.17 - step, -0.88, -0.1];
+      legs.l.calf = [-0.06 - Math.max(0, step) * 0.4, -0.98, 0.04];
+      legs.r.calf = [0.12 + Math.max(0, -step) * 0.4, -0.96, -0.04];
+      arms.l.fore = [0.45 + step * 0.3, 0.7, 0.16];
+      arms.r.fore = [0.5 - step * 0.3, 0.66, -0.12];
+      bob = Math.abs(swing) * 0.035;
       lean = 0.11;
     } else if (state === 'crouch') {
       bob = -0.28;
