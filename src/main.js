@@ -151,7 +151,8 @@ class Muktiverso {
       settings: $('#settings-screen'),
       howto: $('#howto-screen'),
       trainingChip: $('#training-chip'),
-      dummyLabel: $('#dummy-mode-label')
+      dummyLabel: $('#dummy-mode-label'),
+      pauseTip: $('.pause-tip')
     };
 
     this.bindUI();
@@ -1507,6 +1508,14 @@ class Muktiverso {
     if (this.phase !== 'fight' || this.paused) return;
     this.paused = true;
     this.input.reset();
+    if (this.dom.pauseTip) {
+      const touch = document.body.classList.contains('touch-on');
+      this.dom.pauseTip.textContent = touch
+        ? this.mode === 'versus'
+          ? 'TOUCH · P1 LEFT SIDE · P2 RIGHT SIDE · TAP TO STRIKE OR GUARD'
+          : 'TOUCH · LEFT STICK TO MOVE · TAP LIGHT HEAVY SPECIAL · GUARD & JUMP'
+        : 'KEYBOARD · P1 WASD + J K L · P2 ARROWS + NUM 1 2 3';
+    }
     this.openOverlay('pause-screen');
     this.audio.play('back');
   }
