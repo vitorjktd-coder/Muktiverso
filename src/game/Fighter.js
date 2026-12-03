@@ -1,4 +1,4 @@
-import { FighterModel } from './model/FighterModel.js';
+import { DetailedFighterModel as FighterModel } from './model/DetailedFighterModel.js';
 import { MOVEMENT } from './characters.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

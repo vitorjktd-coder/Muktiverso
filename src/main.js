@@ -9,7 +9,7 @@ import { CHARACTERS, CHARACTER_BY_ID } from './game/characters.js';
 import { ARENAS, ARENA_BY_ID } from './game/arenas.js';
 import { Arena } from './game/arena/Arena.js';
 import { Fighter } from './game/Fighter.js';
-import { FighterModel } from './game/model/FighterModel.js';
+import { DetailedFighterModel as FighterModel, preloadFighterModels } from './game/model/DetailedFighterModel.js';
 import { Effects } from './game/Effects.js';
 import { Projectile } from './game/Projectile.js';
 import { InputManager } from './game/InputManager.js';
@@ -186,7 +186,14 @@ class Muktiverso {
     this.frame = this.frame.bind(this);
     requestAnimationFrame(this.frame);
 
-    setTimeout(() => this.finishLoading(), 850);
+    // Keep the loading screen up just long enough for the art direction to
+    // land, but let the detailed fighter downloads gate the title screen.
+    const minimumLoadTime = new Promise((resolve) => setTimeout(resolve, 850));
+    const modelDeadline = new Promise((resolve) => setTimeout(resolve, 20000));
+    Promise.all([
+      Promise.race([preloadFighterModels(), modelDeadline]),
+      minimumLoadTime
+    ]).then(() => this.finishLoading());
   }
 
   showFatal(error) {
@@ -198,7 +205,7 @@ class Muktiverso {
   }
 
   finishLoading() {
-    if (!this.renderer) return;
+    if (!this.renderer || this.phase !== 'loading') return;
     this.phase = 'title';
     this.activateScreen('title-screen');
     window.__MUKTI_READY__ = true;
