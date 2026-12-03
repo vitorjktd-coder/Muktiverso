@@ -108,6 +108,39 @@ export function stanceFor(style, t, moveSpeed = 0) {
       pose.elbowR = [-0.8, 0, 0];
       pose.head[1] = -0.18;
       break;
+    case 'chunli':
+      pose.hipL = [-0.32, 0.24, 0.02];
+      pose.kneeL = [0.5, 0, 0];
+      pose.hipR = [0.2, -0.24, -0.02];
+      pose.kneeR = [0.38, 0, 0];
+      pose.hips[1] = -0.16 + sway * 0.5;
+      pose.spine[0] = 0.07 + breath;
+      pose.spine[1] = 0.18 + sway;
+      pose.shoulderL = [-0.58, 0.1, -0.38];
+      pose.elbowL = [-1.42, 0, 0];
+      pose.wristL = [0.18, 0, 0];
+      pose.shoulderR = [-0.42, -0.08, 0.34];
+      pose.elbowR = [-1.22, 0, 0];
+      pose.wristR = [0.12, 0, 0];
+      pose.head[1] = -0.16;
+      break;
+    case 'street':
+      pose.hipL = [-0.22, 0.14, 0.01];
+      pose.kneeL = [0.32, 0, 0];
+      pose.hipR = [0.14, -0.14, -0.01];
+      pose.kneeR = [0.3, 0, 0];
+      pose.hips[1] = 0.18 + sway * 0.4;
+      pose.spine[0] = 0.08 + breath;
+      pose.spine[1] = -0.16 + sway;
+      pose.shoulderL = [-0.95, 0.1, -0.34];
+      pose.elbowL = [-2.05, 0, 0.1];
+      pose.wristL = [0.16, 0, 0];
+      pose.shoulderR = [-0.78, -0.1, 0.36];
+      pose.elbowR = [-2.12, 0, -0.08];
+      pose.wristR = [0.16, 0, 0];
+      pose.head[0] = 0.05;
+      pose.head[1] = -0.12;
+      break;
     case 'muaythai':
     default:
       pose.hipL = [-0.2, 0.12, 0];
@@ -317,6 +350,68 @@ const POSE = {
     hipR: [-1.45, 0.08, 0.1], kneeR: [0.36, 0, 0], ankleR: [-0.2, 0, 0],
     hipL: [0.08, 0.12, 0], kneeL: [0.24, 0, 0],
     head: [0.01, 0.24, 0]
+  },
+
+  chunliLightWind: {
+    spine: [0.03, -0.32, 0], chest: [0, -0.15, 0], hips: [0, -0.26, 0],
+    shoulderL: [-0.75, 0.12, -0.42], elbowL: [-1.55, 0, 0],
+    shoulderR: [-0.5, -0.1, 0.3], elbowR: [-1.4, 0, 0],
+    hipR: [-0.72, -0.12, 0.12], kneeR: [1.05, 0, 0], ankleR: [-0.18, 0, 0],
+    hipL: [-0.2, 0.22, 0], kneeL: [0.42, 0, 0]
+  },
+  chunliLightHit: {
+    spine: [0.14, 0.3, 0], chest: [0.02, 0.16, 0], hips: [0, 0.24, 0],
+    shoulderL: [-0.85, 0.15, -0.4], elbowL: [-1.35, 0, 0],
+    shoulderR: [-0.35, -0.15, 0.4], elbowR: [-1.6, 0, 0],
+    hipR: [-1.46, 0.12, 0.16], kneeR: [0.06, 0, 0], ankleR: [-0.32, 0, 0],
+    hipL: [0.12, 0.22, 0], kneeL: [0.22, 0, 0],
+    head: [0.02, 0.2, 0]
+  },
+  chunliHeavyWind: {
+    spine: [-0.06, -0.42, 0], chest: [0, -0.18, 0], hips: [0, -0.34, 0],
+    shoulderL: [-0.5, 0.1, -0.75], elbowL: [-1.2, 0, 0],
+    shoulderR: [-0.5, -0.1, 0.78], elbowR: [-1.1, 0, 0],
+    hipR: [-0.85, -0.1, 0.18], kneeR: [1.25, 0, 0], ankleR: [0.15, 0, 0],
+    hipL: [-0.2, 0.22, 0], kneeL: [0.5, 0, 0]
+  },
+  chunliHeavyHit: {
+    spine: [0.05, 0.48, 0], chest: [0, 0.22, 0], hips: [0, 0.4, 0],
+    shoulderL: [-0.7, 0.1, -0.95], elbowL: [-0.9, 0, 0],
+    shoulderR: [-0.7, -0.1, 0.95], elbowR: [-0.85, 0, 0],
+    hipR: [-1.52, 0.12, 0.28], kneeR: [0.08, 0, 0], ankleR: [-0.3, 0, 0],
+    hipL: [-0.05, 0.22, 0], kneeL: [0.25, 0, 0],
+    head: [0, 0.35, 0]
+  },
+
+  streetLightWind: {
+    spine: [0.04, -0.26, 0], chest: [0, -0.12, 0], hips: [0, 0.2, 0],
+    shoulderL: [-0.2, 0.06, -0.34], elbowL: [-2.15, 0, 0.08],
+    shoulderR: [-0.7, -0.1, 0.34], elbowR: [-2.0, 0, 0],
+    hipL: [-0.22, 0.14, 0], kneeL: [0.36, 0, 0],
+    hipR: [0.14, -0.14, 0], kneeR: [0.3, 0, 0]
+  },
+  streetLightHit: {
+    spine: [0.16, 0.3, 0], chest: [0.03, 0.16, 0], hips: [0, 0.26, 0],
+    shoulderL: [-1.48, 0.04, -0.1], elbowL: [-0.06, 0, 0], wristL: [0.05, 0, 0],
+    shoulderR: [-0.65, -0.1, 0.4], elbowR: [-1.9, 0, 0],
+    hipL: [-0.26, 0.16, 0], kneeL: [0.34, 0, 0],
+    hipR: [0.18, -0.16, 0], kneeR: [0.22, 0, 0],
+    head: [0.04, 0.18, 0]
+  },
+  streetHeavyWind: {
+    spine: [-0.14, -0.4, 0], chest: [-0.04, -0.2, 0], hips: [0, -0.3, 0],
+    shoulderR: [0.12, 0, 0.48], elbowR: [-1.65, 0, 0], wristR: [0.35, 0, 0],
+    shoulderL: [-0.55, 0.1, -0.42], elbowL: [-1.9, 0, 0],
+    hipR: [-0.5, -0.14, 0.06], kneeR: [0.95, 0, 0], ankleR: [0.2, 0, 0],
+    hipL: [-0.1, 0.18, 0], kneeL: [0.4, 0, 0]
+  },
+  streetHeavyHit: {
+    spine: [0.32, 0.36, 0], chest: [0.08, 0.18, 0], hips: [0, 0.3, 0],
+    shoulderR: [-1.38, 0.05, 0.24], elbowR: [-0.12, 0, 0], wristR: [0.05, 0, 0],
+    shoulderL: [-0.35, -0.12, -0.5], elbowL: [-1.7, 0, 0],
+    hipL: [-0.4, 0.18, 0], kneeL: [0.48, 0, 0],
+    hipR: [0.24, -0.16, 0], kneeR: [0.16, 0, 0],
+    head: [0.18, 0.24, 0]
   }
 };
 
@@ -410,6 +505,41 @@ const SPECIALS = {
       head: [-0.08, 0.45, 0]
     }
   },
+  chunli: {
+    wind: {
+      spine: [0.08, -0.34, 0], chest: [0, -0.15, 0], hips: [0, -0.24, 0],
+      shoulderL: [-0.55, 0.1, -0.45], elbowL: [-2.25, 0, 0.1], wristL: [0.3, 0, 0],
+      shoulderR: [-0.6, -0.1, 0.42], elbowR: [-2.15, 0, -0.1], wristR: [0.3, 0, 0],
+      hipL: [-0.28, 0.18, 0], kneeL: [0.5, 0, 0],
+      hipR: [0.22, -0.18, 0], kneeR: [0.34, 0, 0]
+    },
+    hit: {
+      spine: [0.16, 0.12, 0], chest: [0.03, 0.05, 0], hips: [0, 0.1, 0],
+      shoulderL: [-1.5, 0.04, -0.18], elbowL: [-0.12, 0, 0], wristL: [0.1, 0, 0],
+      shoulderR: [-1.5, -0.04, 0.18], elbowR: [-0.1, 0, 0], wristR: [0.1, 0, 0],
+      hipL: [-0.34, 0.18, 0], kneeL: [0.54, 0, 0],
+      hipR: [0.26, -0.18, 0], kneeR: [0.3, 0, 0],
+      head: [0.06, 0.02, 0]
+    }
+  },
+  street: {
+    wind: {
+      spine: [-0.08, -0.32, 0], chest: [-0.04, -0.15, 0], hips: [0, -0.3, 0],
+      shoulderL: [-1.1, 0.1, -0.5], elbowL: [-1.3, 0, 0],
+      shoulderR: [-0.25, 0, 0.42], elbowR: [-2.0, 0, 0],
+      hipL: [-0.5, 0.18, 0], kneeL: [0.95, 0, 0],
+      hipR: [0.28, -0.18, 0], kneeR: [0.75, 0, 0],
+      head: [-0.05, 0, 0]
+    },
+    hit: {
+      spine: [0.34, 0.4, 0], chest: [0.1, 0.2, 0], hips: [0, 0.32, 0],
+      shoulderR: [-1.45, 0.04, 0.26], elbowR: [-0.1, 0, 0],
+      shoulderL: [-0.45, -0.1, -0.55], elbowL: [-1.6, 0, 0],
+      hipL: [-0.62, 0.2, 0], kneeL: [0.85, 0, 0],
+      hipR: [0.36, -0.18, 0], kneeR: [0.42, 0, 0],
+      head: [0.12, 0.22, 0]
+    }
+  },
   muaythai: {
     wind: {
       spine: [0.02, -0.3, 0], hips: [0, -0.2, 0],
@@ -438,7 +568,9 @@ export function attackPoses(style, anim, specialType) {
       wrestler: [POSE.wrestlerLightWind, POSE.wrestlerLightHit],
       assassin: [POSE.nyxLightWind, POSE.nyxLightHit],
       capoeira: [POSE.solLightWind, POSE.solLightHit],
-      muaythai: [POSE.frostLightWind, POSE.frostLightHit]
+      muaythai: [POSE.frostLightWind, POSE.frostLightHit],
+      chunli: [POSE.chunliLightWind, POSE.chunliLightHit],
+      street: [POSE.streetLightWind, POSE.streetLightHit]
     };
     const [windup, impact] = map[style] || map.karate;
     return { windup, impact };
@@ -451,13 +583,19 @@ export function attackPoses(style, anim, specialType) {
       wrestler: [POSE.wrestlerHeavyWind, POSE.wrestlerHeavyHit],
       assassin: [POSE.nyxHeavyWind, POSE.nyxHeavyHit],
       capoeira: [POSE.solHeavyWind, POSE.solHeavyHit],
-      muaythai: [POSE.frostHeavyWind, POSE.frostHeavyHit]
+      muaythai: [POSE.frostHeavyWind, POSE.frostHeavyHit],
+      chunli: [POSE.chunliHeavyWind, POSE.chunliHeavyHit],
+      street: [POSE.streetHeavyWind, POSE.streetHeavyHit]
     };
     const [windup, impact] = map[style] || map.karate;
     const extra = {};
     if (style === 'assassin' || style === 'capoeira') {
       extra.bodyYaw = Math.PI * 0.92;
       extra.bodyYawWind = -0.35;
+    }
+    if (style === 'chunli') {
+      extra.bodyYaw = Math.PI * 0.92;
+      extra.bodyYawWind = -0.32;
     }
     return { windup, impact, ...extra };
   }

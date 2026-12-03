@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mesh, sphere, box, cylinder, torus, lathe, cone } from './rigUtils.js';
+import { mesh, sphere, box, cylinder, torus, lathe, cone, capsule } from './rigUtils.js';
 
 export function buildOutfit(model) {
   const { palette, data, dims } = model;
@@ -247,6 +247,64 @@ export function buildOutfit(model) {
         const ankle = model.joints[`ankle${key}`];
         torus(ankle, 0.082 * s, 0.014 * s, trim, [0, -0.03 * s, 0.01 * s], [Math.PI / 2, 0, 0], Math.PI * 2, 12);
       }
+      break;
+    }
+
+    case 'qipao': {
+      addTorsoShell(primary, 1.055);
+      // high white collar and gold centre line
+      cylinder(model.parts.chest, 0.155 * s, 0.19 * s, 0.085 * s, secondary, [0, 0.16 * s, 0], [0, 0, 0], 14);
+      box(model.parts.chest, [0.035 * s, 0.39 * s, 0.035 * s], trim, [0, 0.055 * s, 0.145 * s], [0, 0, 0]);
+      // qipao skirt with a high side split
+      lathe(model.parts.hips, [[0.001, -0.34], [0.18, -0.33], [0.235, -0.2], [0.25, -0.02], [0.24, 0.04]], primary, [0, 0, 0], [1.02, 1, 0.86], 18);
+      for (const side of [-1, 1]) {
+        box(model.parts.hips, [0.055 * s, 0.3 * s, 0.035 * s], secondary, [side * 0.18 * s, -0.14 * s, 0.12 * s], [0, 0, side * 0.12]);
+      }
+      torus(model.parts.hips, 0.2 * s, 0.018 * s, trim, [0, -0.325 * s, 0], [Math.PI / 2, 0, 0], Math.PI * 2, 18);
+      // brown tights and white fighting boots
+      addPants(secondary, true);
+      addBoots(cloth, cloth, 1.05);
+      for (const key of ['L', 'R']) {
+        const ankle = model.joints[`ankle${key}`];
+        torus(ankle, 0.088 * s, 0.016 * s, trim, [0, -0.085 * s, 0], [Math.PI / 2, 0, 0], Math.PI * 2, 14);
+      }
+      // studded bracelets
+      for (const key of ['L', 'R']) {
+        const wrist = model.joints[`wrist${key}`];
+        for (let i = 0; i < 3; i++) {
+          torus(wrist, 0.072 * s, 0.013 * s, metal, [0, 0.045 * s - i * 0.032 * s, 0], [Math.PI / 2, 0, 0], Math.PI * 2, 12);
+        }
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          box(wrist, [0.025 * s, 0.028 * s, 0.025 * s], metal, [Math.cos(a) * 0.076 * s, 0.012 * s, Math.sin(a) * 0.076 * s], [0, -a, 0]);
+        }
+      }
+      addArmWraps(trim, false);
+      break;
+    }
+
+    case 'street': {
+      // white tank top with an open green overshirt
+      addTorsoShell(cloth, 1.045);
+      for (const side of [-1, 1]) {
+        box(model.parts.chest, [0.13 * s, 0.43 * s, 0.04 * s], primary, [side * 0.12 * s, 0.05 * s, 0.135 * s], [0, 0, side * 0.07]);
+        box(model.parts.spine, [0.15 * s, 0.13 * s, 0.045 * s], primary, [side * 0.14 * s, 0.31 * s, 0.12 * s], [0, 0, side * 0.08]);
+        const shoulder = model.joints[`shoulder${side < 0 ? 'L' : 'R'}`];
+        capsule(shoulder, 0.098 * s * bulk, dims.upperArmLen * 0.38, primary, [0, -dims.upperArmLen * 0.18, 0], [0, 0, 0], 10);
+      }
+      cylinder(model.parts.chest, 0.1 * s, 0.14 * s, 0.06 * s, cloth, [0, 0.17 * s, 0], [0, 0, 0], 12);
+      // gold chain
+      torus(model.parts.chest, 0.12 * s, 0.011 * s, trim, [0, 0.16 * s, 0.115 * s], [0, 0, 0], Math.PI * 2, 18);
+      box(model.parts.chest, [0.035 * s, 0.05 * s, 0.02 * s], trim, [0, 0.075 * s, 0.155 * s], [0, 0, 0]);
+      addBelt(leather, 0.02, 0.235);
+      addPants(secondary, false);
+      addBoots(leather, leather, 1.02);
+      for (const key of ['L', 'R']) {
+        const foot = model.parts[`foot${key}`];
+        box(foot, [0.15 * s, 0.035 * s, 0.3 * s], cloth, [0, -0.085 * s, 0.06 * s], [0, 0, 0]);
+      }
+      // gold watch on the left wrist
+      torus(model.joints.wristL, 0.072 * s, 0.014 * s, trim, [0, 0.03 * s, 0], [Math.PI / 2, 0, 0], Math.PI * 2, 12);
       break;
     }
 

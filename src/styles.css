@@ -502,6 +502,7 @@ body {
   gap: 9px;
   min-height: 0;
 }
+.fighter-grid.duo { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr; }
 
 .fighter-card {
   position: relative;
@@ -673,6 +674,7 @@ body {
 }
 
 .arena-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px; min-height: 0; }
+.arena-grid.single { grid-template-columns: 1fr; grid-template-rows: 1fr; }
 
 .arena-card {
   position: relative;

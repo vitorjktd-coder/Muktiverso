@@ -102,7 +102,7 @@ class Muktiverso {
 
     this.mode = 'arcade';
     this.phase = 'loading';
-    this.picks = ['kai', 'raven'];
+    this.picks = ['chunli', 'cj'];
     this.activePicker = 0;
     this.selectedArena = ARENAS[0].id;
     this.arcade = { order: [], index: 0, playerId: null };
@@ -438,6 +438,7 @@ class Muktiverso {
       card.addEventListener('click', () => this.selectFighter(character.id));
       grid.appendChild(card);
     });
+    grid.classList.toggle('duo', CHARACTERS.length === 2);
   }
 
   buildArenaGrid() {
@@ -472,6 +473,8 @@ class Muktiverso {
       card.addEventListener('click', () => this.selectArena(arena.id));
       grid.appendChild(card);
     });
+    grid.classList.toggle('single', ARENAS.length === 1);
+    $('#arena-random')?.classList.toggle('hidden', ARENAS.length < 2);
   }
 
   updateFighterDetail(character) {
@@ -540,7 +543,7 @@ class Muktiverso {
       this.arcade = { order: [], index: 0, playerId: null };
     }
     if (!options.preserve) {
-      this.picks[1] = CHARACTERS.find((c) => c.id !== this.picks[0])?.id || 'raven';
+      this.picks[1] = CHARACTERS.find((c) => c.id !== this.picks[0])?.id || 'cj';
     }
 
     this.activateScreen('select-screen');
@@ -713,7 +716,7 @@ class Muktiverso {
     this.cameraMode = 'showcase';
     this.activateScreen('title-screen');
     this.mountArena('neon');
-    this.setupShowcase([this.picks[0] || 'kai'], 'title');
+    this.setupShowcase([this.picks[0] || 'chunli'], 'title');
   }
   /* ------------------------------------------------------------------ *
    *  3D stage, showcase and previews

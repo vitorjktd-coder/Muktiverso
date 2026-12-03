@@ -131,6 +131,30 @@ function buildHair(model, head, hair, shine, r, cy) {
     }
     // fringe
     box(head, [r * 0.85, r * 0.15, r * 0.18], hair, [0, cy + r * 0.62, r * 0.66], [0.1, 0, 0.28]);
+  } else if (style === 'odango') {
+    // Chun Li's twin ox-horn buns, wrapped with white ribbons.
+    const ribbon = model.mat('ribbon', model.palette.cloth, { roughness: 0.72 });
+    for (const side of [-1, 1]) {
+      const bun = new THREE.Group();
+      bun.position.set(side * r * 0.66, cy + r * 0.86, -r * 0.14);
+      bun.rotation.z = side * -0.32;
+      head.add(bun);
+      sphere(bun, r * 0.3, hair, [0, 0, 0], [1, 0.98, 1], 12);
+      torus(bun, r * 0.28, r * 0.05, ribbon, [0, 0, 0], [0, 0, Math.PI / 2], Math.PI * 2, 14);
+      box(bun, [r * 0.12, r * 0.34, r * 0.05], ribbon, [side * r * 0.2, -r * 0.18, -r * 0.12], [0, 0, side * 0.35]);
+    }
+    // swept fringe and loose side strands
+    box(head, [r * 0.92, r * 0.16, r * 0.16], hair, [0, cy + r * 0.6, r * 0.64], [0.12, 0, 0.22]);
+    for (const side of [-1, 1]) {
+      box(head, [r * 0.1, r * 0.5, r * 0.12], hair, [side * r * 0.84, cy - r * 0.16, r * 0.18], [0, 0, side * -0.08]);
+    }
+  } else if (style === 'fade') {
+    // CJ's close-cropped fade with a crisp line-up.
+    hairCap(head, r, cy, hair, { thetaLength: Math.PI * 0.52, radiusScale: 1.024, y: -0.015 });
+    box(head, [r * 0.92, r * 0.075, r * 0.1], shine, [0, cy + r * 0.55, r * 0.63], [0.1, 0, 0]);
+    for (const side of [-1, 1]) {
+      box(head, [r * 0.12, r * 0.34, r * 0.16], hair, [side * r * 0.84, cy + r * 0.02, r * 0.18], [0, 0, side * -0.1]);
+    }
   } else if (style === 'curls') {
     const rand = model.rng;
     for (let i = 0; i < 14; i++) {
@@ -183,6 +207,22 @@ function buildFaceGear(model, head, r, cy) {
     torus(head, r * 0.58, r * 0.055, ropeMat, [0, cy + r * 0.72, -r * 0.04], [Math.PI / 2, 0, 0], Math.PI * 2, 18);
     // hanging tail from the mongkhon
     cylinder(head, r * 0.07, r * 0.1, r * 0.38, ropeMat, [0, cy + r * 0.48, -r * 0.42], [0.25, 0, 0], 6);
+  }
+
+  if (model.data.accessory === 'cap') {
+    const capMat = model.mat('cap', model.palette.primary, { roughness: 0.82, metalness: 0.04 });
+    const capDark = model.mat('capDark', model.palette.primaryDark, { roughness: 0.85 });
+    const crown = new THREE.Mesh(
+      new THREE.SphereGeometry(r * 1.04, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      capMat
+    );
+    crown.position.set(0, cy + r * 0.5, -r * 0.04);
+    crown.rotation.x = -0.08;
+    crown.castShadow = true;
+    head.add(crown);
+    // soft brim, angled over the eyes
+    box(head, [r * 1.18, r * 0.07, r * 0.62], capDark, [0, cy + r * 0.52, r * 0.78], [-0.18, 0, 0]);
+    cylinder(head, r * 0.055, r * 0.055, r * 0.035, capDark, [0, cy + r * 1.0, -r * 0.06], [0, 0, 0], 8);
   }
 
   if (model.data.id === 'titan') {
